@@ -108,7 +108,7 @@
         '<span class="btn btn-sm">' + esc(t('Continue')) + '</span></a>';
     }
 
-    html += '<section><div class="section-head"><h2>' + esc(t('Your routines')) + '</h2><a class="link" href="#/routines">' + esc(t('Manage')) + '</a></div>';
+    html += '<div class="home-cols"><section><div class="section-head"><h2>' + esc(t('Your routines')) + '</h2><a class="link" href="#/routines">' + esc(t('Manage')) + '</a></div>';
     if (d.routines.length) {
       html += d.routines.map(function (r) {
         return (
@@ -131,7 +131,7 @@
     html += d.recent.length
       ? d.recent.map(function (s) { return sessionCard(s, 'date'); }).join('')
       : empty(t('No sessions yet'), t('Your finished workouts will appear here.'));
-    html += '</section>';
+    html += '</section></div>';
     return html;
   }
 
@@ -147,7 +147,7 @@
         '<button type="button" class="btn" data-action="new-routine">' + esc(t('Create routine')) + '</button>'
       );
     }
-    return html + d.routines.map(function (r) {
+    return html + '<div class="card-grid">' + d.routines.map(function (r) {
       var id = esc(r.id);
       return (
         '<article class="card"><h3>' + esc(r.name) + '</h3>' +
@@ -158,7 +158,7 @@
         '<button type="button" class="btn btn-ghost grow danger-text" data-action="delete-routine" data-id="' + id + '">' + esc(t('Delete')) + '</button></div>' +
         '</article>'
       );
-    }).join('');
+    }).join('') + '</div>';
   }
 
   function routineEditor(d) {
