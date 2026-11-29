@@ -3,6 +3,11 @@
   'use strict';
   window.Forge = window.Forge || {};
   Forge.i18n.add('ru', {
+ "best weight": "лучший вес",
+ "estimated 1RM": "расчётный 1ПМ",
+ "sessions": "тренировок",
+ "Record": "Рекорд",
+ "Max weight per session": "Макс. вес за тренировку",
  "Train today": "Тренировка сегодня",
  "Start workout": "Начать тренировку",
  "week streak": "недель подряд",

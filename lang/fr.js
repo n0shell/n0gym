@@ -3,6 +3,11 @@
   'use strict';
   window.Forge = window.Forge || {};
   Forge.i18n.add('fr', {
+ "best weight": "meilleure charge",
+ "estimated 1RM": "1RM estimé",
+ "sessions": "séances",
+ "Record": "Record",
+ "Max weight per session": "Charge max par séance",
  "Train today": "S’entraîner aujourd’hui",
  "Start workout": "Commencer la séance",
  "week streak": "semaines d’affilée",

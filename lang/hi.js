@@ -3,6 +3,11 @@
   'use strict';
   window.Forge = window.Forge || {};
   Forge.i18n.add('hi', {
+ "best weight": "सबसे अच्छा वज़न",
+ "estimated 1RM": "अनुमानित 1RM",
+ "sessions": "सेशन",
+ "Record": "रिकॉर्ड",
+ "Max weight per session": "प्रति सेशन अधिकतम वज़न",
  "Train today": "आज ट्रेनिंग",
  "Start workout": "वर्कआउट शुरू करें",
  "week streak": "लगातार हफ़्ते",

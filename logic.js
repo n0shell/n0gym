@@ -292,7 +292,33 @@
       .filter(function (entry) { return entry.sets.length > 0; });
   }
 
+  /* Progreso de un ejercicio a partir de exerciseHistory():
+   * puntos cronológicos con el peso máximo y el 1RM estimado (Epley),
+   * y los ids de sesión en los que se batió el récord de peso. */
+  function exerciseProgress(entries) {
+    var points = [];
+    var prs = {};
+    var best = 0;
+    var bestE1rm = 0;
+    entries.slice().reverse().forEach(function (entry) {
+      var max = 0;
+      var e1rm = 0;
+      entry.sets.forEach(function (s) {
+        var w = toNumber(s.weight) || 0;
+        var r = toInt(s.reps) || 0;
+        if (w > max) max = w;
+        if (w && r) e1rm = Math.max(e1rm, r === 1 ? w : w * (1 + r / 30));
+      });
+      if (!max) return;
+      if (max > best) { best = max; prs[entry.session.id] = true; }
+      if (e1rm > bestE1rm) bestE1rm = e1rm;
+      points.push({ ts: entry.session.finishedAt, max: max });
+    });
+    return { points: points, prs: prs, best: best, e1rm: Math.round(bestE1rm * 10) / 10 };
+  }
+
   Forge.logic = {
+    exerciseProgress: exerciseProgress,
     uid: uid,
     clone: clone,
     toNumber: toNumber,

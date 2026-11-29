@@ -3,6 +3,11 @@
   'use strict';
   window.Forge = window.Forge || {};
   Forge.i18n.add('zh', {
+ "best weight": "最佳重量",
+ "estimated 1RM": "估算 1RM",
+ "sessions": "次训练",
+ "Record": "纪录",
+ "Max weight per session": "每次训练最大重量",
  "Train today": "今天训练",
  "Start workout": "开始训练",
  "week streak": "连续周数",

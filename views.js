@@ -337,14 +337,57 @@
     if (!d.entries.length) {
       return html + empty(t('No records'), t('When you complete sets of this exercise, you will see your progress here.'));
     }
+    var p = L.exerciseProgress(d.entries);
+    if (p.best) {
+      html +=
+        '<div class="kpis">' +
+        stat(L.fmtNum(p.best) + '<small> kg</small>', t('best weight'), true) +
+        stat(L.fmtNum(p.e1rm) + '<small> kg</small>', t('estimated 1RM'), true) +
+        stat(d.entries.length, t('sessions')) +
+        '</div>';
+    }
+    if (p.points.length >= 2) html += progressChart(p.points);
     return html + d.entries.map(function (entry) {
+      var pr = p.prs[entry.session.id] && p.points.length > 1;
       return (
         '<a class="card card-link" href="#/history/' + esc(entry.session.id) + '">' +
-        '<div class="row-between"><h3>' + esc(L.fmtDay(entry.session.finishedAt)) + '</h3>' +
+        '<div class="row-between"><h3>' + esc(L.fmtDay(entry.session.finishedAt)) +
+        (pr ? ' <span class="badge-pr">' + esc(t('Record')) + '</span>' : '') + '</h3>' +
         '<span class="muted small">' + esc(L.sessionName(entry.session)) + '</span></div>' +
         setsList(entry.sets) + '</a>'
       );
     }).join('');
+  }
+
+  /* Gráfica SVG del peso máximo por sesión (puntos en orden cronológico). */
+  function progressChart(points) {
+    var W = 600, H = 180, PX = 8, PT = 16, PB = 22;
+    var vals = points.map(function (pt) { return pt.max; });
+    var lo = Math.min.apply(null, vals);
+    var hi = Math.max.apply(null, vals);
+    var pad = Math.max((hi - lo) * 0.15, 2.5);
+    lo = Math.max(0, lo - pad);
+    hi = hi + pad;
+    var n = points.length;
+    function x(i) { return PX + (i * (W - 2 * PX)) / (n - 1); }
+    function y(v) { return PT + (1 - (v - lo) / (hi - lo)) * (H - PT - PB); }
+    var line = points.map(function (pt, i) { return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(pt.max).toFixed(1); }).join(' ');
+    var area = line + ' L' + x(n - 1).toFixed(1) + ' ' + (H - PB) + ' L' + x(0).toFixed(1) + ' ' + (H - PB) + ' Z';
+    var last = points[n - 1];
+    var label = t('Max weight per session');
+    return (
+      '<figure class="chart"><figcaption class="chart-head"><span>' + esc(label) + '</span>' +
+      '<span class="muted small">' + esc(L.fmtShortDate(points[0].ts)) + ' – ' + esc(L.fmtShortDate(last.ts)) + '</span></figcaption>' +
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="' +
+      esc(label + ': ' + L.fmtNum(points[0].max) + ' → ' + L.fmtNum(last.max) + ' kg') + '">' +
+      '<defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>' +
+      '<line x1="0" x2="' + W + '" y1="' + (H - PB) + '" y2="' + (H - PB) + '" class="chart-axis"/>' +
+      '<path d="' + area + '" fill="url(#cg)"/>' +
+      '<path d="' + line + '" class="chart-line" vector-effect="non-scaling-stroke"/>' +
+      '</svg>' +
+      '<div class="chart-foot"><span>' + esc(L.fmtNum(points[0].max)) + ' kg</span><strong>' + esc(L.fmtNum(last.max)) + ' kg</strong></div>' +
+      '</figure>'
+    );
   }
 
   /* ---------- entrenamiento activo ---------- */
