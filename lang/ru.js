@@ -3,6 +3,11 @@
   'use strict';
   window.Forge = window.Forge || {};
   Forge.i18n.add('ru', {
+ "Train today": "Тренировка сегодня",
+ "Start workout": "Начать тренировку",
+ "week streak": "недель подряд",
+ "sessions this month": "тренировок в этом месяце",
+ "volume this week": "объём за неделю",
  "Home": "Главная",
  "Routines": "Программы",
  "History": "История",

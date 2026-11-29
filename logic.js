@@ -235,6 +235,49 @@
     };
   }
 
+  /* Lunes 00:00 de la semana de ts (hora local). */
+  function weekStart(ts) {
+    var d = new Date(ts);
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    return d.getTime();
+  }
+
+  /* Resumen para Inicio: racha de semanas, sesiones del mes y volumen de la semana. */
+  function homeStats(doneSessions, now) {
+    now = now || Date.now();
+    var thisWeek = weekStart(now);
+    var month = new Date(now);
+    var monthStart = new Date(month.getFullYear(), month.getMonth(), 1).getTime();
+    var weeks = {};
+    var monthCount = 0;
+    var weekVolume = 0;
+    doneSessions.forEach(function (s) {
+      var ts = s.finishedAt || s.startedAt;
+      weeks[weekStart(ts)] = true;
+      if (ts >= monthStart) monthCount++;
+      if (ts >= thisWeek) weekVolume += sessionStats(s).volume;
+    });
+    // La semana actual cuenta si ya hay sesión; si no, la racha sigue viva desde la anterior.
+    var streak = 0;
+    var cursor = weeks[thisWeek] ? thisWeek : weekStart(thisWeek - 1);
+    while (weeks[cursor]) {
+      streak++;
+      cursor = weekStart(cursor - 1);
+    }
+    return { streak: streak, month: monthCount, weekVolume: weekVolume };
+  }
+
+  /* La rutina que hace más tiempo que no se entrena (o nunca). */
+  function nextRoutine(routines, doneSessions) {
+    if (!routines.length) return null;
+    var last = {};
+    doneSessions.forEach(function (s) {
+      if (s.routineId && (!last[s.routineId] || s.finishedAt > last[s.routineId])) last[s.routineId] = s.finishedAt;
+    });
+    return routines.slice().sort(function (a, b) { return (last[a.id] || 0) - (last[b.id] || 0); })[0];
+  }
+
   /* Historial de un ejercicio: sesiones (más recientes primero) donde aparece. */
   function exerciseHistory(doneSessions, exerciseId) {
     return doneSessions
@@ -275,6 +318,8 @@
     countSets: countSets,
     finalizeSession: finalizeSession,
     sessionStats: sessionStats,
+    homeStats: homeStats,
+    nextRoutine: nextRoutine,
     exerciseHistory: exerciseHistory
   };
 })(window);

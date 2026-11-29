@@ -3,6 +3,11 @@
   'use strict';
   window.Forge = window.Forge || {};
   Forge.i18n.add('pt', {
+ "Train today": "Treinar hoje",
+ "Start workout": "Começar treino",
+ "week streak": "semanas seguidas",
+ "sessions this month": "sessões este mês",
+ "volume this week": "volume esta semana",
  "Home": "Início",
  "Routines": "Rotinas",
  "History": "Histórico",

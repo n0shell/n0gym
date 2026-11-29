@@ -137,10 +137,14 @@
     try {
       if (route === '') {
         var h = await Promise.all([db.getAll('routines'), db.getAll('exercises'), db.getAll('sessions'), db.getActiveSession()]);
+        var doneAll = onlyDone(h[2]);
+        var routinesAll = h[0].sort(byCreated);
         html = views.home({
-          routines: h[0].sort(byCreated),
+          routines: routinesAll,
           exById: indexById(h[1]),
-          recent: onlyDone(h[2]).sort(L.byFinishedDesc).slice(0, 3),
+          recent: doneAll.slice().sort(L.byFinishedDesc).slice(0, 3),
+          stats: L.homeStats(doneAll),
+          next: L.nextRoutine(routinesAll, doneAll),
           active: h[3]
         });
       } else if (route === 'routines') {
@@ -615,6 +619,7 @@
       if (set.done) timer.start(); // un único contador: marcar otra serie lo reinicia
       el.setAttribute('aria-pressed', set.done ? 'true' : 'false');
       el.closest('.set').classList.toggle('done', set.done);
+      el.classList.toggle('pop', set.done);
       updateProgress();
       scheduleSave();
     },
