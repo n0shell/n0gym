@@ -3,6 +3,11 @@
   'use strict';
   window.Forge = window.Forge || {};
   Forge.i18n.add('zh', {
+ "Train today": "今天训练",
+ "Start workout": "开始训练",
+ "week streak": "连续周数",
+ "sessions this month": "本月训练次数",
+ "volume this week": "本周训练量",
  "Home": "首页",
  "Routines": "训练计划",
  "History": "历史记录",

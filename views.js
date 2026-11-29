@@ -108,32 +108,57 @@
         '<span class="btn btn-sm">' + esc(t('Continue')) + '</span></a>';
     }
 
+    var s = d.stats || { streak: 0, month: 0, weekVolume: 0 };
+    if (!d.active) {
+      if (d.next) {
+        html +=
+          '<section class="hero"><p class="eyebrow">' + esc(t('Train today')) + '</p>' +
+          '<h2 class="hero-title">' + esc(d.next.name) + '</h2>' +
+          '<p class="muted">' + esc(routineSummary(d.next, d.exById)) + '</p>' +
+          '<button type="button" class="btn btn-lg block" data-action="start-routine" data-id="' + esc(d.next.id) + '">' + esc(t('Start workout')) + '</button></section>';
+      } else {
+        html +=
+          '<section class="hero"><p class="eyebrow">' + esc(t('Train today')) + '</p>' +
+          '<h2 class="hero-title">' + esc(t('You have no routines yet')) + '</h2>' +
+          '<p class="muted">' + esc(t('Create your first routine with the exercises you usually do.')) + '</p>' +
+          '<button type="button" class="btn btn-lg block" data-action="new-routine">' + esc(t('Create routine')) + '</button></section>';
+      }
+    }
+
+    html +=
+      '<div class="kpis">' +
+      stat(s.streak, t('week streak')) +
+      stat(s.month, t('sessions this month')) +
+      stat(L.fmtNum(s.weekVolume) + '<small> kg</small>', t('volume this week'), true) +
+      '</div>';
+
     html += '<div class="home-cols"><section><div class="section-head"><h2>' + esc(t('Your routines')) + '</h2><a class="link" href="#/routines">' + esc(t('Manage')) + '</a></div>';
     if (d.routines.length) {
       html += d.routines.map(function (r) {
         return (
           '<article class="card"><h3>' + esc(r.name) + '</h3>' +
           '<p class="muted">' + esc(routineSummary(r, d.exById)) + '</p>' +
-          '<button type="button" class="btn block" data-action="start-routine" data-id="' + esc(r.id) + '">' + esc(t('Train')) + '</button>' +
+          '<button type="button" class="btn btn-ghost block" data-action="start-routine" data-id="' + esc(r.id) + '">' + esc(t('Train')) + '</button>' +
           '</article>'
         );
       }).join('');
     } else {
-      html += empty(
-        t('You have no routines yet'),
-        t('Create your first routine with the exercises you usually do.'),
-        '<button type="button" class="btn" data-action="new-routine">' + esc(t('Create routine')) + '</button>'
-      );
+      if (d.active) html += empty(t('There are no routines'), t('A routine groups the exercises you do together, with sets, reps and a target weight.'));
     }
-    html += '<button type="button" class="btn btn-ghost block" data-action="start-free">' + esc(t('Free workout')) + '</button></section>';
+    html += '<button type="button" class="btn btn-quiet block" data-action="start-free">' + esc(t('Free workout')) + '</button></section>';
 
     html += '<section><div class="section-head"><h2>' + esc(t('Latest sessions')) + '</h2><a class="link" href="#/history">' + esc(t('View history')) + '</a></div>';
     html += d.recent.length
-      ? d.recent.map(function (s) { return sessionCard(s, 'date'); }).join('')
+      ? d.recent.map(function (x) { return sessionCard(x, 'date'); }).join('')
       : empty(t('No sessions yet'), t('Your finished workouts will appear here.'));
     html += '</section></div>';
     return html;
   }
+
+  function stat(value, label, raw) {
+    return '<div class="kpi"><span class="kpi-n">' + (raw ? value : esc(String(value))) + '</span><span class="kpi-l">' + esc(label) + '</span></div>';
+  }
+
 
   /* ---------- rutinas ---------- */
 

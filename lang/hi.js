@@ -3,6 +3,11 @@
   'use strict';
   window.Forge = window.Forge || {};
   Forge.i18n.add('hi', {
+ "Train today": "आज ट्रेनिंग",
+ "Start workout": "वर्कआउट शुरू करें",
+ "week streak": "लगातार हफ़्ते",
+ "sessions this month": "इस महीने के सेशन",
+ "volume this week": "इस हफ़्ते का वॉल्यूम",
  "Home": "होम",
  "Routines": "रूटीन",
  "History": "इतिहास",
