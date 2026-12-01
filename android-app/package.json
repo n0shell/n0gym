@@ -1,0 +1,18 @@
+{
+  "name": "n0gym-app",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Offline Android build of n0gym (web files bundled inside the APK)",
+  "scripts": {
+    "web": "node scripts/copy-web.mjs",
+    "sync": "node scripts/copy-web.mjs && cap sync android",
+    "apk": "node scripts/copy-web.mjs && cap sync android && cd android && gradlew.bat assembleRelease"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.0.0"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0"
+  }
+}
