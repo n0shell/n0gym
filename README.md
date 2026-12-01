@@ -6,6 +6,7 @@
 [![Descargar APK](https://img.shields.io/github/v/release/n0shell/n0gym?label=APK%20Android&style=for-the-badge&logo=android&logoColor=white&color=brightgreen)](https://github.com/n0shell/n0gym/releases/latest)
 [![iOS WebApp](https://img.shields.io/badge/iOS-Web_PWA_🍏-black?style=for-the-badge&logo=apple&logoColor=white)](https://n0gym.n0shell.es)
 [![Discord](https://img.shields.io/badge/Discord-Comunidad-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/rECDwZdgbp)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg?style=for-the-badge)](LICENSE)
 [![Vanilla JS](https://img.shields.io/badge/javascript-%23323330.svg?style=for-the-badge&logo=javascript&logoColor=%23F7DF1E)](https://developer.mozilla.org/es/docs/Web/JavaScript)
 [![IndexedDB](https://img.shields.io/badge/Storage-IndexedDB-orange?style=for-the-badge)](https://developer.mozilla.org/es/docs/Web/API/IndexedDB_API)
 
@@ -119,3 +120,9 @@ Si quieres clonar el repositorio para probarlo, modificarlo o compilarlo en tu e
 | `icons/` | Iconos de la app (`icon.svg` es el original) |
 | `sw.js` | Service worker para uso sin conexión (sube `CACHE_VERSION` en cada publicación) |
 | `android-app/` | Proyecto Capacitor que empaqueta la web en un APK offline |
+
+---
+
+## 📄 Licencia
+
+n0gym es software libre bajo la licencia [GPL-3.0](LICENSE).
