@@ -1,7 +1,7 @@
 {
   "name": "n0gym-app",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.1.0",
   "description": "Offline Android build of n0gym (web files bundled inside the APK)",
   "scripts": {
     "web": "node scripts/copy-web.mjs",
