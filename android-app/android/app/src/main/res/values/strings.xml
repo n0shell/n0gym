@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">n0gym</string>
+    <string name="title_activity_main">n0gym</string>
+    <string name="package_name">es.n0shell.n0gym</string>
+    <string name="custom_url_scheme">es.n0shell.n0gym</string>
+</resources>

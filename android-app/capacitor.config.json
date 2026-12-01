@@ -1,0 +1,11 @@
+{
+  "appId": "es.n0shell.n0gym",
+  "appName": "n0gym",
+  "webDir": "www",
+  "backgroundColor": "#0a0b09",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}
