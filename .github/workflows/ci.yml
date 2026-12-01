@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check that every script exists
+        run: |
+          for f in $(grep -oE "'[^']+\.(js|html|css|webmanifest)'" sw.js | tr -d "'"); do
+            test -f "$f" || { echo "sw.js caches missing file: $f"; exit 1; }
+          done
+      - name: Syntax check
+        run: for f in *.js lang/*.js; do node --check "$f"; done
+      - name: Unit tests
+        run: node --test tests/*.test.mjs
