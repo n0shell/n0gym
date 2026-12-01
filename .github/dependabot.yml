@@ -1,0 +1,17 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /android-app
+    schedule:
+      interval: monthly
+    groups:
+      capacitor:
+        patterns: ["@capacitor/*"]
+  - package-ecosystem: gradle
+    directory: /android-app/android
+    schedule:
+      interval: monthly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
