@@ -941,6 +941,8 @@
   /* Service worker: solo en contexto seguro (HTTPS o localhost). Ruta relativa: vale bajo /n0gym/. */
   function registerWorker() {
     if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+    // En la app Android (Capacitor) los archivos ya van dentro del APK: no hace falta caché offline.
+    if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) return;
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('sw.js').catch(function (err) {
         console.warn('Could not register the service worker:', err);
