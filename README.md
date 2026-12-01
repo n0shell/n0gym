@@ -3,16 +3,16 @@
 # ⚡ n0gym
 
 [![GitHub Pages](https://img.shields.io/badge/status-online-success?style=for-the-badge&logo=githubpages&logoColor=white)](https://n0gym.n0shell.es)
-[![Descargar APK](https://img.shields.io/badge/APK-Android_Disponible_📱-brightgreen?style=for-the-badge&logo=android&logoColor=white)](https://github.com/n0shell/n0gym/releases)
-[![iOS WebApp](https://img.shields.io/badge/iOS-Web_PWA_🍏-black?style=for-the-badge&logo=apple&logoColor=white)](https://n0shell.github.io/n0gym/)
-[![Discord](https://img.shields.io/badge/Discord-Comunidad-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/m3HJWDr)
+[![Descargar APK](https://img.shields.io/github/v/release/n0shell/n0gym?label=APK%20Android&style=for-the-badge&logo=android&logoColor=white&color=brightgreen)](https://github.com/n0shell/n0gym/releases/latest)
+[![iOS WebApp](https://img.shields.io/badge/iOS-Web_PWA_🍏-black?style=for-the-badge&logo=apple&logoColor=white)](https://n0gym.n0shell.es)
+[![Discord](https://img.shields.io/badge/Discord-Comunidad-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/rECDwZdgbp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
 [![Vanilla JS](https://img.shields.io/badge/javascript-%23323330.svg?style=for-the-badge&logo=javascript&logoColor=%23F7DF1E)](https://developer.mozilla.org/es/docs/Web/JavaScript)
 [![IndexedDB](https://img.shields.io/badge/Storage-IndexedDB-orange?style=for-the-badge)](https://developer.mozilla.org/es/docs/Web/API/IndexedDB_API)
 
 **Una aplicación moderna, rápida y orientada a dispositivos móviles para registrar tus entrenamientos, gestionar rutinas y llevar el control absoluto de tus progresos en el gimnasio.**
 
-[🚀 Probar WebApp en Vivo](https://n0gym.n0shell.es) | [📱 Descargar APK para Android](https://github.com/n0shell/n0gym/releases) | [💬 Servidor de Discord](https://discord.gg/m3HJWDr)
+[🚀 Probar WebApp en Vivo](https://n0gym.n0shell.es) | [📱 Descargar APK para Android](https://github.com/n0shell/n0gym/releases/latest/download/n0gym.apk) | [💬 Servidor de Discord](https://discord.gg/rECDwZdgbp)
 
 </div>
 
@@ -32,7 +32,13 @@
 - **🏋️ Gestión de Rutinas:** Crea, edita y organiza tus rutinas de entrenamiento personalizadas de forma rápida.
 
 
-- **📊 Historial Detallado:** Haz un seguimiento de tu evolución, pesos levantados y progreso sesión a sesión.
+- **🏠 Inicio con «Entrena hoy»:** te propone la rutina que más tiempo llevas sin hacer y muestra tu racha semanal, sesiones del mes y volumen de la semana.
+
+
+- **📊 Historial y Progreso:** gráfica del peso máximo por ejercicio, mejor marca, 1RM estimado y etiqueta de récord en cada sesión que la superas.
+
+
+- **🖥️ Adaptada a Ordenador:** en pantallas grandes usa menú lateral y varias columnas.
 
 
 - **⚖️ Calculadora de Discos:** Herramienta rápida para calcular qué discos colocar en la barra según el peso deseado.
@@ -45,9 +51,11 @@
 ## 📲 Guía Rápida de Instalación
 
 ### 🤖 Para Android (APK)
-1. Dirígete a la sección de [Releases de GitHub](https://github.com/n0shell/n0gym/releases).
-2. Descarga la última versión del archivo **`.apk`**.
-3. Instálala en tu dispositivo y comienza a entrenar.
+1. Descarga la última versión: [**n0gym.apk**](https://github.com/n0shell/n0gym/releases/latest/download/n0gym.apk) (o desde [Releases](https://github.com/n0shell/n0gym/releases)).
+2. Si el navegador te lo pide, permite instalar apps de fuentes desconocidas.
+3. Instálala y comienza a entrenar. Funciona 100% sin conexión.
+
+> ⚠️ **¿Vienes de la v2.0?** Iba firmada con una clave de pruebas: exporta tus datos (**Ajustes → Copia de seguridad**), desinstálala, instala la nueva y restaura la copia. Solo hace falta una vez.
 
 ### 🍏 Para iPhone / iOS (PWA)
 1. Abre [https://n0gym.n0shell.es](https://n0gym.n0shell.es) en **Safari**.
@@ -63,7 +71,7 @@
 
 ¡Únete al servidor de Discord para mandar tus aportaciones, comentarios o sugerencias directamente!
 
-👉 [**Entrar al Discord de la comunidad**](https://discord.gg/m3HJWDr)
+👉 [**Entrar al Discord de la comunidad**](https://discord.gg/rECDwZdgbp)
 
 ---
 
@@ -91,5 +99,24 @@ Si quieres clonar el repositorio para probarlo, modificarlo o compilarlo en tu e
 
 1. **Clona el repositorio:**
    ```bash
-   git clone [https://github.com/n0shell/n0gym.git](https://github.com/n0shell/n0gym.git)
+   git clone https://github.com/n0shell/n0gym.git
    cd n0gym
+   ```
+2. **Abre la web en local:** no necesita compilación, basta con un servidor estático:
+   ```bash
+   npx http-server . -p 8080 -c-1
+   ```
+   y entra en [http://localhost:8080](http://localhost:8080).
+3. **Compila el APK de Android:** el proyecto está en [`android-app/`](android-app/). Consulta su [README](android-app/README.md) para los pasos (Node + Android Studio).
+
+---
+
+## 📁 Estructura
+
+| Ruta | Contenido |
+|------|-----------|
+| `/` (raíz) | La app web (HTML, CSS y JS sin dependencias), publicada con GitHub Pages |
+| `lang/` | Traducciones (es, de, fr, pt, ru, zh, hi) |
+| `icons/` | Iconos de la app (`icon.svg` es el original) |
+| `sw.js` | Service worker para uso sin conexión (sube `CACHE_VERSION` en cada publicación) |
+| `android-app/` | Proyecto Capacitor que empaqueta la web en un APK offline |

@@ -7,7 +7,7 @@
   var Forge = (global.Forge = global.Forge || {});
 
   Forge.config = {
-    version: '2.0',
+    version: '2.1',
     discord: 'https://discord.gg/rECDwZdgbp',
     donate: {
       network: 'Solana (SOL)',

@@ -8,7 +8,7 @@
  */
 'use strict';
 
-var CACHE_VERSION = 'v2.4';
+var CACHE_VERSION = 'v2.5';
 var CACHE_PREFIX = 'n0gym-';
 var CACHE = CACHE_PREFIX + CACHE_VERSION;
 var OFFLINE_PAGE = 'offline.html';
