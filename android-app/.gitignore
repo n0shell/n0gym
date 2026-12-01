@@ -10,3 +10,4 @@ android/.idea/
 keystore.properties
 *.apk
 *.aab
+*.keystore.old
