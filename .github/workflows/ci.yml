@@ -24,4 +24,4 @@ jobs:
       - name: Syntax check
         run: for f in *.js lang/*.js; do node --check "$f"; done
       - name: Unit tests
-        run: node --test tests/
+        run: node --test tests/*.test.mjs
