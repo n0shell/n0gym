@@ -1,0 +1,29 @@
+1
+00:00:00,500 --> 00:00:02,200
+Cada entrenamiento cuenta.
+
+2
+00:00:03,400 --> 00:00:06,701
+Con N0GYM tienes el control
+de tu entrenamiento.
+
+3
+00:00:09,300 --> 00:00:11,076
+Organiza tus rutinas.
+
+4
+00:00:14,300 --> 00:00:16,092
+Registra tus sesiones.
+
+5
+00:00:19,300 --> 00:00:20,918
+Controla tu progreso.
+
+6
+00:00:21,000 --> 00:00:22,489
+Supera tus marcas.
+
+7
+00:00:25,900 --> 00:00:30,000
+No entrenes a ciegas.
+Entrena con control.
