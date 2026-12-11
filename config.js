@@ -1,5 +1,5 @@
 /* n0gym - config.js
- * Datos fijos de la aplicación: versión, comunidad y donaciones. Cámbialos aquí, en un solo sitio.
+ * Datos fijos de la aplicación: versión, comunidad y patrocinio. Cámbialos aquí, en un solo sitio.
  */
 (function (global) {
   'use strict';
@@ -9,9 +9,6 @@
   Forge.config = {
     version: '2.1',
     discord: 'https://discord.gg/rECDwZdgbp',
-    donate: {
-      network: 'Solana (SOL)',
-      address: '2A22irszehvFwrV4CzMBK5L4tb4WtSi8Zh61t72jffuJ'
-    }
+    sponsor: 'https://github.com/sponsors/n0shell'
   };
 })(window);

@@ -449,19 +449,6 @@
     refreshPlates();
   }
 
-  /* Feedback del botón Copiar: «¡Copiado!» en verde durante 2 segundos. */
-  var copyTimer = null;
-  function showCopyResult(button, ok) {
-    clearTimeout(copyTimer);
-    button.textContent = ok ? t('Copied!') : t('Could not copy');
-    button.classList.toggle('copied', ok);
-    button.classList.toggle('copy-failed', !ok);
-    copyTimer = setTimeout(function () {
-      button.textContent = t('Copy');
-      button.classList.remove('copied', 'copy-failed');
-    }, 2000);
-  }
-
   /* ---------- acciones (botones con data-action) ---------- */
 
   var actions = {
@@ -775,26 +762,6 @@
     },
 
     /* ajustes */
-    'copy-wallet': async function (el) {
-      var address = Forge.config.donate.address;
-      var ok = false;
-      try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(address);
-          ok = true;
-        }
-      } catch (err) { /* se prueba el método alternativo */ }
-      if (!ok) {
-        var field = document.getElementById('wallet-address');
-        if (field) {
-          field.focus();
-          field.select();
-          field.setSelectionRange(0, address.length);
-          try { ok = document.execCommand('copy'); } catch (err2) { ok = false; }
-        }
-      }
-      showCopyResult(el, ok);
-    },
     'export-backup': async function () {
       ui.toast(t('Preparing backup…'));
       var result = await backup.exportToFile();
@@ -922,11 +889,6 @@
     } finally {
       busy = false;
     }
-  });
-
-  /* Al tocar la dirección de la wallet se selecciona entera, para copiarla a mano si hiciera falta. */
-  document.addEventListener('click', function (e) {
-    if (e.target && e.target.id === 'wallet-address') e.target.select();
   });
 
   document.addEventListener('visibilitychange', function () {
