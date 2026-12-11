@@ -6,7 +6,7 @@
  *   - sw.js la usa como nombre de su caché (importScripts), así que cambiarla publica una versión nueva;
  *   - el APK la lee al compilar (android-app/android/app/build.gradle) para versionName y versionCode;
  *   - el aviso de APK nuevo la compara con el tag de la última release de GitHub,
- *     así que el tag de cada release debe ser exactamente esta versión (p. ej. "2.2").
+ *     así que el tag de cada release debe ser exactamente esta versión (p. ej. "3.0").
  */
 (function (global) {
   'use strict';
@@ -14,7 +14,7 @@
   var Forge = (global.Forge = global.Forge || {});
 
   Forge.config = {
-    version: '2.2',
+    version: '3.0',
     discord: 'https://discord.gg/rECDwZdgbp',
     sponsor: 'https://github.com/sponsors/n0shell'
   };

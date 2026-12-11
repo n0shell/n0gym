@@ -769,7 +769,7 @@ select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px
   vertical-align: 2px;
 }
 
-/* ---------- v2.2: medidas, unidades, avisos y récords ---------- */
+/* ---------- v3.0: medidas, unidades, avisos y récords ---------- */
 
 .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 12px; }
 .grid2 .field { margin-bottom: 0; }
