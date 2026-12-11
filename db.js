@@ -5,6 +5,9 @@
  *   exercises  { id, name, muscle, notes, createdAt, updatedAt }
  *   routines   { id, name, items: [{ exerciseId, sets, reps, weight }], createdAt, updatedAt }
  *   images     { id, exerciseId, blob, thumb, createdAt }   (fotos de cada ejercicio, ya comprimidas)
+ *   thumbs     { id, exerciseId, thumb, createdAt }         (copia ligera de las miniaturas: las listas
+ *                                                             no tienen que leer las fotos de 1280 px)
+ *   body       { id, date, weight, fat, waist, chest, arms, thighs, hips, note, createdAt, updatedAt }
  *   sessions   { id, routineId, routineName, status: 'active' | 'done',
  *                startedAt, finishedAt, note,
  *                exercises: [{ exerciseId, name, muscle, notes, sets: [{ weight, reps, done }] }] }
@@ -16,8 +19,14 @@
   var t = Forge.i18n.t;
 
   var DB_NAME = 'forge';
-  var DB_VERSION = 1;
-  var STORES = ['exercises', 'routines', 'images', 'sessions'];
+  var DB_VERSION = 2;
+  var STORES = ['exercises', 'routines', 'images', 'thumbs', 'sessions', 'body'];
+  /* Lo que entra en las copias de seguridad ("thumbs" se rehace a partir de "images"). */
+  var BACKUP_STORES = ['exercises', 'routines', 'images', 'sessions', 'body'];
+
+  function thumbOf(img) {
+    return { id: img.id, exerciseId: img.exerciseId, thumb: img.thumb || img.blob, createdAt: img.createdAt };
+  }
   var dbPromise = null;
 
   function open() {
@@ -34,8 +43,9 @@
         reject(err);
         return;
       }
-      request.onupgradeneeded = function () {
+      request.onupgradeneeded = function (event) {
         var db = request.result;
+        var tx = request.transaction;
         if (!db.objectStoreNames.contains('exercises')) {
           db.createObjectStore('exercises', { keyPath: 'id' });
         }
@@ -50,6 +60,23 @@
           var sessions = db.createObjectStore('sessions', { keyPath: 'id' });
           sessions.createIndex('status', 'status', { unique: false });
           sessions.createIndex('finishedAt', 'finishedAt', { unique: false });
+        }
+        if (!db.objectStoreNames.contains('body')) {
+          var body = db.createObjectStore('body', { keyPath: 'id' });
+          body.createIndex('date', 'date', { unique: false });
+        }
+        if (!db.objectStoreNames.contains('thumbs')) {
+          var thumbs = db.createObjectStore('thumbs', { keyPath: 'id' });
+          thumbs.createIndex('exerciseId', 'exerciseId', { unique: false });
+          /* v1 -> v2: copia las miniaturas existentes (una a una, sin cargar todo a la vez) */
+          if (event.oldVersion > 0) {
+            tx.objectStore('images').openCursor().onsuccess = function (e) {
+              var cursor = e.target.result;
+              if (!cursor) return;
+              thumbs.put(thumbOf(cursor.value));
+              cursor.continue();
+            };
+          }
         }
       };
       request.onsuccess = function () {
@@ -146,22 +173,23 @@
   /* Copias de seguridad: lectura consistente de todos los almacenes
    * y sustitución completa en una sola transacción (todo o nada). */
   function readAllStores() {
-    return run(STORES, 'readonly', function (tx) {
-      return Promise.all(STORES.map(function (s) { return req(tx.objectStore(s).getAll()); })).then(function (lists) {
+    return run(BACKUP_STORES, 'readonly', function (tx) {
+      return Promise.all(BACKUP_STORES.map(function (s) { return req(tx.objectStore(s).getAll()); })).then(function (lists) {
         var out = {};
-        STORES.forEach(function (s, i) { out[s] = lists[i]; });
+        BACKUP_STORES.forEach(function (s, i) { out[s] = lists[i]; });
         return out;
       });
     });
   }
 
   function replaceAll(data) {
+    var full = Object.assign({}, data, { thumbs: (data.images || []).map(thumbOf) });
     return run(STORES, 'readwrite', function (tx) {
       var ops = [];
       STORES.forEach(function (name) {
         var store = tx.objectStore(name);
         ops.push(req(store.clear())); // las peticiones se ejecutan en orden: primero se vacía
-        (data[name] || []).forEach(function (value) { ops.push(req(store.put(value))); });
+        (full[name] || []).forEach(function (value) { ops.push(req(store.put(value))); });
       });
       return Promise.all(ops);
     });
@@ -172,10 +200,11 @@
   /* Borra el ejercicio, lo quita de las rutinas y elimina sus imágenes.
    * El historial no se toca: cada sesión guarda su propia copia del nombre. */
   function deleteExercise(id) {
-    return run(['exercises', 'routines', 'images'], 'readwrite', function (tx) {
+    return run(['exercises', 'routines', 'images', 'thumbs'], 'readwrite', function (tx) {
       var exercises = tx.objectStore('exercises');
       var routines = tx.objectStore('routines');
       var images = tx.objectStore('images');
+      var thumbs = tx.objectStore('thumbs');
       return req(exercises.delete(id))
         .then(function () { return req(routines.getAll()); })
         .then(function (all) {
@@ -191,7 +220,9 @@
         })
         .then(function () { return req(images.index('exerciseId').getAllKeys(id)); })
         .then(function (keys) {
-          return Promise.all(keys.map(function (k) { return req(images.delete(k)); }));
+          return Promise.all(keys.map(function (k) {
+            return Promise.all([req(images.delete(k)), req(thumbs.delete(k))]);
+          }));
         });
     });
   }
@@ -208,12 +239,19 @@
   /* Guarda el ejercicio y sus fotos en una sola transacción:
    * si algo falla (por ejemplo, falta de espacio) no se guarda nada. */
   function saveExercise(exercise, addImages, removeIds) {
-    return run(['exercises', 'images'], 'readwrite', function (tx) {
+    return run(['exercises', 'images', 'thumbs'], 'readwrite', function (tx) {
       var exercises = tx.objectStore('exercises');
       var images = tx.objectStore('images');
+      var thumbs = tx.objectStore('thumbs');
       var ops = [req(exercises.put(exercise))];
-      removeIds.forEach(function (id) { ops.push(req(images.delete(id))); });
-      addImages.forEach(function (img) { ops.push(req(images.put(img))); });
+      removeIds.forEach(function (id) {
+        ops.push(req(images.delete(id)));
+        ops.push(req(thumbs.delete(id)));
+      });
+      addImages.forEach(function (img) {
+        ops.push(req(images.put(img)));
+        ops.push(req(thumbs.put(thumbOf(img))));
+      });
       return Promise.all(ops).then(function () { return exercise; });
     });
   }
@@ -271,6 +309,7 @@
     put: put,
     remove: remove,
     clearAll: clearAll,
+    BACKUP_STORES: BACKUP_STORES,
     readAllStores: readAllStores,
     replaceAll: replaceAll,
     deleteExercise: deleteExercise,

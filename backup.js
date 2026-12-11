@@ -2,9 +2,9 @@
  * Copias de seguridad: exporta todos los datos a un JSON y los restaura con validación previa.
  * No toca la interfaz (salvo iniciar la descarga). La restauración usa db.replaceAll (una sola transacción).
  *
- * Formato (versión 1):
- *   { format: 'n0gym-backup', version: 1, exportedAt: ISO, counts: {...}, prefs: { 'n0gym.xxx': 'texto' },
- *     data: { exercises: [], routines: [], sessions: [], images: [{ id, exerciseId, createdAt,
+ * Formato (versión 2; la 1 es igual pero sin "body" y se sigue aceptando):
+ *   { format: 'n0gym-backup', version: 2, exportedAt: ISO, counts: {...}, prefs: { 'n0gym.xxx': 'texto' },
+ *     data: { exercises: [], routines: [], sessions: [], body: [], images: [{ id, exerciseId, createdAt,
  *             blobType, blob: base64, thumbType?, thumb?: base64 }] } }
  *
  * Preferencias: se guardan en localStorage con claves que empiezan por "n0gym." (las usarán
@@ -18,7 +18,7 @@
   var t = Forge.i18n.t;
 
   var FORMAT = 'n0gym-backup';
-  var VERSION = 1;
+  var VERSION = 2;
   var PREF_PREFIX = 'n0gym.';
   var MAX_FILE_BYTES = 500 * 1024 * 1024;
   var IMAGE_TYPE = /^image\/(jpeg|png|webp|gif)$/;
@@ -112,6 +112,7 @@
         exercises: data.exercises.length,
         routines: data.routines.length,
         sessions: data.sessions.length,
+        body: data.body.length,
         images: data.images.length
       };
       var parts = [];
@@ -125,6 +126,7 @@
         ',"data":{"exercises":' + JSON.stringify(data.exercises) +
         ',"routines":' + JSON.stringify(data.routines) +
         ',"sessions":' + JSON.stringify(data.sessions) +
+        ',"body":' + JSON.stringify(data.body) +
         ',"images":['
       );
       for (var i = 0; i < data.images.length; i++) {
@@ -161,11 +163,43 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
   }
 
+  /* Trozo del Blob en Base64. El tamaño es múltiplo de 3 para que los trozos se puedan unir. */
+  var CHUNK_BYTES = 3 * 1024 * 1024;
+
+  /* APK: el WebView no gestiona descargas de <a download>. Se escribe el archivo en la caché
+   * de la app (@capacitor/filesystem) y se abre el menú Compartir (@capacitor/share) para
+   * guardarlo en Archivos, Drive, enviarlo, etc. */
+  async function nativeSave(blob, filename) {
+    var FS = Forge.native.plugin('Filesystem');
+    var Share = Forge.native.plugin('Share');
+    if (!FS || !Share) throw new Error(t('This version of the app cannot export files. Update the app.'));
+    var dir = 'CACHE';
+    var path = 'backups/' + filename;
+    await FS.rmdir({ path: 'backups', directory: dir, recursive: true }).catch(function () { /* no existía */ });
+    for (var start = 0; start < blob.size || start === 0; start += CHUNK_BYTES) {
+      var data = await blobToBase64(blob.slice(start, start + CHUNK_BYTES));
+      if (start === 0) await FS.writeFile({ path: path, data: data, directory: dir, recursive: true });
+      else await FS.appendFile({ path: path, data: data, directory: dir });
+      if (blob.size === 0) break;
+    }
+    var uri = (await FS.getUri({ path: path, directory: dir })).uri;
+    try {
+      await Share.share({ title: filename, dialogTitle: t('Save or send the backup'), files: [uri] });
+    } catch (err) {
+      if (/cancel/i.test(String((err && err.message) || err))) return 'cancelled';
+      throw err;
+    }
+    return 'shared';
+  }
+
+  /* Devuelve { filename, size, counts, mode } con mode 'download' (web), 'shared' o 'cancelled' (APK). */
   function exportToFile() {
-    return build().then(function (result) {
+    return build().then(async function (result) {
       var filename = 'n0gym-copia-' + stamp() + '.json';
-      download(result.blob, filename);
-      return { filename: filename, size: result.blob.size, counts: result.counts };
+      var mode = 'download';
+      if (Forge.native && Forge.native.isNative()) mode = await nativeSave(result.blob, filename);
+      else download(result.blob, filename);
+      return { filename: filename, size: result.blob.size, counts: result.counts, mode: mode };
     });
   }
 
@@ -267,6 +301,27 @@
     return cleaned;
   }
 
+  function cleanBody(list) {
+    var seen = {};
+    return list.map(function (b, i) {
+      var at = { kind: 'Body entry', n: i + 1 };
+      if (!isObj(b)) fail(problem(at, 'invalid format.'));
+      if (!isStr(b.id) || !b.id) fail(problem(at, 'missing ID.'));
+      if (seen[b.id]) fail(problem(at, 'duplicate ID.'));
+      seen[b.id] = true;
+      if (!isNum(b.date)) fail(problem(at, 'invalid date.'));
+      var out = { id: b.id, date: b.date, note: optStr(b.note) };
+      Forge.logic.BODY_FIELDS.forEach(function (field) {
+        var v = numOrNull(b[field]);
+        if (v !== null && !isNum(v)) fail(problem(at, 'invalid values.'));
+        out[field] = v;
+      });
+      out.createdAt = isNum(b.createdAt) ? b.createdAt : b.date;
+      out.updatedAt = isNum(b.updatedAt) ? b.updatedAt : out.createdAt;
+      return out;
+    });
+  }
+
   function cleanImages(list, exerciseIds) {
     var seen = {};
     var cleaned = [];
@@ -304,11 +359,11 @@
     if (json.version > VERSION) {
       fail(t('This backup was created with a newer version of n0gym (format {version}). Update the app and try again.', { version: json.version }));
     }
-    /* Aquí irían las migraciones de formatos anteriores. Hoy solo existe la versión 1. */
-
     var d = json.data;
     if (!isObj(d)) fail(t('The backup is incomplete: data is missing.'));
-    ['exercises', 'routines', 'sessions', 'images'].forEach(function (key) {
+    /* Migración: la versión 1 no tenía peso corporal ni medidas. */
+    if (json.version < 2 && d.body === undefined) d.body = [];
+    ['exercises', 'routines', 'sessions', 'body', 'images'].forEach(function (key) {
       if (!Array.isArray(d[key])) fail(t('The backup is incomplete: section {name} is missing.', { name: key }));
     });
 
@@ -317,6 +372,7 @@
     exercises.forEach(function (e) { exerciseIds[e.id] = true; });
     var routines = cleanRoutines(d.routines, exerciseIds);
     var sessions = cleanSessions(d.sessions);
+    var body = cleanBody(d.body);
     var images = cleanImages(d.images, exerciseIds);
 
     var prefs = {};
@@ -328,7 +384,7 @@
 
     var date = json.exportedAt ? new Date(json.exportedAt) : null;
     return {
-      data: { exercises: exercises, routines: routines, sessions: sessions, images: images },
+      data: { exercises: exercises, routines: routines, sessions: sessions, body: body, images: images },
       prefs: prefs,
       summary: {
         date: date && !isNaN(date.getTime()) ? date.toLocaleDateString(Forge.i18n.locale(), { day: 'numeric', month: 'long', year: 'numeric' }) : '',

@@ -20,13 +20,13 @@
 
   var state = {
     draft: null,   // rutina que se está editando (en memoria hasta pulsar Guardar)
+    draftBase: '', // cómo estaba la rutina al abrirla (para saber si hay cambios sin guardar)
     plates: null,  // configuración de la calculadora de discos
     session: null, // sesión activa
     prev: {}       // último resultado de cada ejercicio
   };
 
   var renderToken = 0;
-  var pageUrls = []; // URLs temporales de las miniaturas de la pantalla actual
   var busy = false;
   var saveTimer = null;
   var dirty = false;
@@ -53,6 +53,21 @@
   function navigate(hash) {
     if (location.hash === hash) render();
     else location.hash = hash;
+  }
+
+  /* ---------- borrador de rutina: avisar antes de perder cambios ---------- */
+
+  function draftSnapshot(d) {
+    return JSON.stringify({ name: (d.name || '').trim(), items: d.items.map(L.cleanRoutineItem) });
+  }
+
+  function setDraft(d) {
+    state.draft = d;
+    state.draftBase = d ? draftSnapshot(d) : '';
+  }
+
+  function draftDirty() {
+    return !!state.draft && draftSnapshot(state.draft) !== state.draftBase;
   }
 
   /* ---------- guardado automático de la sesión activa ---------- */
@@ -90,22 +105,39 @@
 
   /* ---------- carga de datos y vistas ---------- */
 
-  /* Miniaturas: { byEx: { exerciseId: [imageId...] }, thumbs: { imageId: Blob } } */
-  async function loadImages() {
-    var all = (await db.getAll('images')).sort(function (a, b) { return a.createdAt - b.createdAt; });
-    var result = { byEx: {}, thumbs: {} };
-    all.forEach(function (img) {
-      (result.byEx[img.exerciseId] = result.byEx[img.exerciseId] || []).push(img.id);
-      result.thumbs[img.id] = img.thumb || img.blob;
-    });
-    return result;
+  /* Miniaturas: { byEx: { exerciseId: [imageId...] }, urls: { imageId: URL } }.
+   * Se leen del almacén ligero "thumbs" (nunca las fotos grandes) y se guardan en memoria
+   * hasta que cambia alguna foto, así repintar (p. ej. «Añadir serie») no vuelve a leerlas. */
+  var thumbCache = null; // promesa
+
+  function loadImages() {
+    if (!thumbCache) {
+      thumbCache = db.getAll('thumbs').then(function (all) {
+        all.sort(function (a, b) { return a.createdAt - b.createdAt; });
+        var result = { byEx: {}, urls: {}, bucket: [] };
+        all.forEach(function (img) {
+          (result.byEx[img.exerciseId] = result.byEx[img.exerciseId] || []).push(img.id);
+          if (img.thumb instanceof Blob) result.urls[img.id] = imgs.url(img.thumb, result.bucket);
+        });
+        return result;
+      });
+      thumbCache.catch(function () { thumbCache = null; });
+    }
+    return thumbCache;
   }
 
-  function hydrateThumbs(root, thumbs) {
+  /* Llamar después de guardar, borrar o restaurar fotos. */
+  function invalidateThumbs() {
+    var old = thumbCache;
+    thumbCache = null;
+    if (old) old.then(function (r) { imgs.revoke(r.bucket); }, function () { /* nada que liberar */ });
+  }
+
+  function hydrateThumbs(root, urls) {
     var list = root.querySelectorAll('img[data-thumb]');
     for (var i = 0; i < list.length; i++) {
-      var blob = thumbs[list[i].getAttribute('data-thumb')];
-      if (blob) list[i].src = imgs.url(blob, pageUrls);
+      var url = urls[list[i].getAttribute('data-thumb')];
+      if (url) list[i].src = url;
     }
   }
 
@@ -127,7 +159,7 @@
     var parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
     var route = parts[0] || '';
     var arg = parts[1];
-    if (route !== 'routine') state.draft = null;
+    if (route !== 'routine') setDraft(null);
 
     var html;
     var tab = 'home';
@@ -157,15 +189,15 @@
         var stored = await db.get('routines', arg);
         if (!state.draft || state.draft.id !== arg) {
           if (!stored) { navigate('#/routines'); return; }
-          state.draft = L.clone(stored);
+          setDraft(L.clone(stored));
         }
         var re = await Promise.all([db.getAll('exercises'), loadImages()]);
-        thumbs = re[1].thumbs;
+        thumbs = re[1].urls;
         html = views.routineEditor({ draft: state.draft, exById: indexById(re[0]), imgs: re[1].byEx, isNew: !stored });
       } else if (route === 'exercises') {
         tab = 'routines';
         var ex = await Promise.all([db.getAll('exercises'), loadImages()]);
-        thumbs = ex[1].thumbs;
+        thumbs = ex[1].urls;
         html = views.exercises({ exercises: ex[0].sort(byName), imgs: ex[1].byEx });
       } else if (route === 'exercise') {
         tab = 'routines';
@@ -173,16 +205,20 @@
         var e = await Promise.all([db.get('exercises', arg), db.getAll('sessions')]);
         var entries = L.exerciseHistory(onlyDone(e[1]), arg);
         if (!e[0] && !entries.length) { navigate('#/exercises'); return; }
-        html = views.exerciseHistory({ exercise: e[0] || null, entries: entries });
+        html = views.exerciseHistory({ exercise: e[0] || null, exerciseId: arg, entries: entries, metric: parts[2] });
       } else if (route === 'history') {
         tab = 'history';
         if (arg) {
-          var session = await db.get('sessions', arg);
+          var hs = await Promise.all([db.get('sessions', arg), db.getAll('sessions')]);
+          var session = hs[0];
           if (!session || session.status !== 'done') { navigate('#/history'); return; }
-          html = views.sessionDetail(session);
+          html = views.sessionDetail(session, L.sessionRecords(session, onlyDone(hs[1])));
         } else {
           html = views.history({ sessions: onlyDone(await db.getAll('sessions')).sort(L.byFinishedDesc) });
         }
+      } else if (route === 'body') {
+        tab = 'history';
+        html = views.body({ entries: (await db.getAll('body')).sort(L.byDateDesc), metric: arg });
       } else if (route === 'workout') {
         var w = await Promise.all([db.getActiveSession(), db.getAll('sessions'), loadImages()]);
         state.session = w[0] || null;
@@ -190,19 +226,19 @@
           html = views.noWorkout();
         } else {
           state.prev = L.lastSetsByExercise(onlyDone(w[1]));
-          thumbs = w[2].thumbs;
+          thumbs = w[2].urls;
           html = views.workout({ session: state.session, prev: state.prev, imgs: w[2].byEx });
           onWorkout = true;
         }
       } else if (route === 'plates') {
         tab = 'plates';
-        state.plates = PL.load();
+        state.plates = PL.load(L.unit());
         var cfg = state.plates;
-        html = views.plates({ cfg: cfg, result: PL.solve(cfg.target, cfg.bar, cfg.plates), active: await db.getActiveSession() });
+        html = views.plates({ cfg: cfg, unit: L.unit(), result: PL.solve(cfg.target, cfg.bar, cfg.plates, L.unit()), active: await db.getActiveSession() });
       } else if (route === 'settings') {
         tab = 'settings';
-        var c = await Promise.all([db.getAll('routines'), db.getAll('exercises'), db.getAll('sessions')]);
-        html = views.settings({ routines: c[0].length, exercises: c[1].length, sessions: onlyDone(c[2]).length });
+        var c = await Promise.all([db.getAll('routines'), db.getAll('exercises'), db.getAll('sessions'), db.getAll('body')]);
+        html = views.settings({ routines: c[0].length, exercises: c[1].length, sessions: onlyDone(c[2]).length, body: c[3].length });
       } else {
         navigate('#/');
         return;
@@ -213,7 +249,6 @@
     }
 
     if (token !== renderToken) return; // llegó una navegación más reciente
-    imgs.revoke(pageUrls);
     main.innerHTML = html;
     hydrateThumbs(main, thumbs);
     renderTab(tab);
@@ -326,6 +361,7 @@
             return { id: p.id, exerciseId: exercise.id, blob: p.blob, thumb: p.thumb, createdAt: now + i };
           });
           await db.saveExercise(exercise, added, removed);
+          if (added.length || removed.length) invalidateThumbs();
           close(exercise);
         } catch (err) {
           console.error(err);
@@ -365,6 +401,53 @@
     if (!picked) return null;
     if (picked.create) return exerciseDialog(null);
     return list.find(function (x) { return x.id === picked.id; }) || null;
+  }
+
+  /* ---------- peso corporal y medidas ---------- */
+
+  function bodyDialog(existing) {
+    return ui.openDialog(views.bodyForm(existing), function (dlg, close) {
+      var form = dlg.querySelector('#body-form');
+      var errorBox = dlg.querySelector('#body-error');
+      dlg.querySelector('[data-close]').addEventListener('click', function () { close(null); });
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var date = L.parseDateInput(dlg.querySelector('#body-date').value);
+        if (date === null) {
+          errorBox.textContent = t('Choose a valid date.');
+          errorBox.hidden = false;
+          return;
+        }
+        var now = Date.now();
+        var entry = {
+          id: existing ? existing.id : L.uid(),
+          date: date,
+          note: dlg.querySelector('#body-note').value.trim(),
+          createdAt: existing ? existing.createdAt : now,
+          updatedAt: now
+        };
+        var any = false;
+        L.BODY_FIELDS.forEach(function (field) {
+          var v = L.toNumber(dlg.querySelector('[data-body="' + field + '"]').value);
+          if (v !== null && v > 0) any = true;
+          else v = null;
+          entry[field] = v === null ? null : field === 'weight' ? L.fromUnit(v) : field === 'fat' ? v : L.fromLength(v);
+        });
+        if (!any) {
+          errorBox.textContent = t('Enter at least one value.');
+          errorBox.hidden = false;
+          return;
+        }
+        try {
+          await db.put('body', entry);
+          close(entry);
+        } catch (err) {
+          console.error(err);
+          errorBox.textContent = t('Could not save: {error}', { error: db.errorMessage(err) });
+          errorBox.hidden = false;
+        }
+      });
+    });
   }
 
   /* ---------- sesiones ---------- */
@@ -415,9 +498,10 @@
     });
     if (!ok) return;
     dropSessionState();
-    state.draft = null;
+    setDraft(null);
     var langBefore = I18N.lang();
     await backup.restore(parsed);
+    invalidateThumbs();
     if (I18N.saved() !== langBefore) {
       location.reload(); // la copia traía otro idioma: se recarga para aplicarlo
       return;
@@ -431,14 +515,14 @@
   function refreshPlates() {
     var c = state.plates;
     if (!c) return;
-    PL.save(c);
+    PL.save(c, L.unit());
     var box = document.getElementById('plates-result');
-    if (box) box.innerHTML = views.platesResult(PL.solve(c.target, c.bar, c.plates));
+    if (box) box.innerHTML = views.platesResult(PL.solve(c.target, c.bar, c.plates, L.unit()), L.unit());
   }
 
   function refreshPlatesList() {
     var list = document.getElementById('plates-list');
-    if (list && state.plates) list.innerHTML = views.platesList(state.plates.plates);
+    if (list && state.plates) list.innerHTML = views.platesList(state.plates.plates, L.unit());
     refreshPlates();
   }
 
@@ -456,7 +540,7 @@
 
     /* rutinas */
     'new-routine': function () {
-      state.draft = L.newRoutine();
+      setDraft(L.newRoutine());
       navigate('#/routine/' + state.draft.id);
     },
 
@@ -516,7 +600,7 @@
         updatedAt: now,
         items: d.items.map(L.cleanRoutineItem)
       });
-      state.draft = null;
+      setDraft(null);
       ui.toast(t('Routine saved'));
       navigate('#/routines');
     },
@@ -577,6 +661,7 @@
       });
       if (!ok) return;
       await db.deleteExercise(id);
+      invalidateThumbs();
       ui.toast(t('Exercise deleted'));
       await render({ keepScroll: true });
     },
@@ -707,6 +792,36 @@
       if (ok) await discardSession(session);
     },
 
+    /* peso corporal y medidas */
+    'new-body': async function () {
+      var entry = await bodyDialog(null);
+      if (!entry) return;
+      ui.toast(t('Entry saved'));
+      await render({ keepScroll: true });
+    },
+
+    'edit-body': async function (el) {
+      var existing = await db.get('body', el.getAttribute('data-id'));
+      if (!existing) return render();
+      var entry = await bodyDialog(existing);
+      if (!entry) return;
+      ui.toast(t('Entry saved'));
+      await render({ keepScroll: true });
+    },
+
+    'delete-body': async function (el) {
+      var ok = await ui.confirm({
+        title: t('Delete entry?'),
+        message: t('This body entry will be deleted. This cannot be undone.'),
+        confirmText: t('Delete'),
+        danger: true
+      });
+      if (!ok) return;
+      await db.remove('body', el.getAttribute('data-id'));
+      ui.toast(t('Entry deleted'));
+      await render({ keepScroll: true });
+    },
+
     /* historial */
     'delete-session': async function (el) {
       var id = el.getAttribute('data-id');
@@ -726,7 +841,7 @@
     'plates-adjust': function (el) {
       var base = state.plates.target === null ? 0 : state.plates.target;
       var next = PL.round2(base + parseFloat(el.getAttribute('data-delta')));
-      setPlatesField('p-target', 'target', Math.max(0, Math.min(PL.MAX_TARGET, next)));
+      setPlatesField('p-target', 'target', Math.max(0, Math.min(PL.spec(L.unit()).maxTarget, next)));
     },
     'plates-use': function (el) { setPlatesField('p-target', 'target', parseFloat(el.getAttribute('data-v'))); },
     'plates-bar-set': function (el) { setPlatesField('p-bar', 'bar', parseFloat(el.getAttribute('data-v'))); },
@@ -757,7 +872,7 @@
         confirmText: t('Reset')
       });
       if (!ok) return;
-      state.plates.plates = PL.defaults().plates;
+      state.plates.plates = PL.defaults(L.unit()).plates;
       refreshPlatesList();
     },
 
@@ -765,7 +880,10 @@
     'export-backup': async function () {
       ui.toast(t('Preparing backup…'));
       var result = await backup.exportToFile();
-      ui.toast(t('Backup exported ({size} MB): {file}', { size: (result.size / 1048576).toLocaleString(I18N.locale(), { maximumFractionDigits: 1 }), file: result.filename }));
+      var size = (result.size / 1048576).toLocaleString(I18N.locale(), { maximumFractionDigits: 1 });
+      if (result.mode === 'cancelled') ui.toast(t('Export cancelled. Nothing was saved.'));
+      else if (result.mode === 'shared') ui.toast(t('Backup ready ({size} MB): {file}', { size: size, file: result.filename }));
+      else ui.toast(t('Backup exported ({size} MB): {file}', { size: size, file: result.filename }));
     },
 
     /* debe abrir el selector dentro del propio toque (sin await antes) */
@@ -790,8 +908,9 @@
       });
       if (!second) return;
       dropSessionState();
-      state.draft = null;
+      setDraft(null);
       await db.clearAll();
+      invalidateThumbs();
       ui.toast(t('Data deleted'));
       await render();
     }
@@ -799,6 +918,13 @@
 
   /* Acciones que no deben ejecutarse dos veces seguidas por un doble toque. */
   var GUARDED = {
+    'add-set': true,
+    'remove-set': true,
+    'add-session-exercise': true,
+    'add-routine-exercise': true,
+    'new-body': true,
+    'edit-body': true,
+    'delete-body': true,
     'start-routine': true,
     'start-free': true,
     'save-routine': true,
@@ -844,12 +970,12 @@
       if (state.draft) state.draft.name = value;
     } else if (field === 'item-sets' || field === 'item-reps' || field === 'item-weight') {
       var item = state.draft && state.draft.items[parseInt(target.getAttribute('data-index'), 10)];
-      if (item) item[field.slice(5)] = L.toNumber(value);
+      if (item) item[field.slice(5)] = field === 'item-weight' ? L.fromUnit(L.toNumber(value)) : L.toNumber(value);
     } else if (field === 'set-weight' || field === 'set-reps') {
       var ex = state.session && state.session.exercises[parseInt(target.getAttribute('data-ei'), 10)];
       var set = ex && ex.sets[parseInt(target.getAttribute('data-si'), 10)];
       if (!set) return;
-      if (field === 'set-weight') set.weight = L.toNumber(value);
+      if (field === 'set-weight') set.weight = L.fromUnit(L.toNumber(value));
       else set.reps = L.toInt(value);
       scheduleSave();
     } else if (field === 'plates-target' || field === 'plates-bar') {
@@ -877,6 +1003,15 @@
       I18N.set(input.value);
       return;
     }
+    if (input && input.id === 'unit-select') {
+      L.setUnit(input.value);
+      ui.toast(t('Units changed. Your data has not changed.'));
+      return;
+    }
+    if (input && input.id === 'sound-toggle') {
+      timer.setSound(input.checked);
+      return;
+    }
     if (!input || input.id !== 'backup-file') return;
     var file = input.files && input.files[0];
     input.value = '';
@@ -895,21 +1030,151 @@
     if (document.visibilityState === 'hidden') flushSession();
   });
   window.addEventListener('pagehide', function () { flushSession(); });
-  window.addEventListener('hashchange', function () { render(); });
+
+  /* Si se sale de una rutina con cambios sin guardar (pestaña, botón atrás, Cancelar...),
+   * se vuelve a la rutina y se pregunta. El cambio de hash no se puede cancelar, así que se
+   * deshace con replaceState (no repinta) y, si se confirma, se navega de nuevo. */
+  var currentHash = location.hash;
+  var asking = false;
+  window.addEventListener('hashchange', async function () {
+    var target = location.hash;
+    if (asking) return;
+    if (draftDirty() && target !== '#/routine/' + encodeURIComponent(state.draft.id) && target !== '#/routine/' + state.draft.id) {
+      asking = true;
+      history.replaceState(null, '', currentHash || location.pathname + location.search);
+      var leave = await ui.confirm({
+        title: t('Discard changes?'),
+        message: t('The routine has unsaved changes. If you leave now, they will be lost.'),
+        confirmText: t('Discard changes'),
+        danger: true
+      });
+      asking = false;
+      if (!leave) return;
+      setDraft(null);
+      location.hash = target;
+      return;
+    }
+    currentHash = target;
+    render();
+  });
+  window.addEventListener('beforeunload', function (e) {
+    if (!draftDirty()) return;
+    e.preventDefault();
+    e.returnValue = '';
+  });
   window.addEventListener('unhandledrejection', function (e) { fail(e.reason); });
 
   /* ---------- arranque ---------- */
 
-  /* Service worker: solo en contexto seguro (HTTPS o localhost). Ruta relativa: vale bajo /n0gym/. */
+  /* ---------- avisos de versión nueva ---------- */
+
+  async function reloadApp() {
+    await flushSession();
+    location.reload();
+  }
+
+  /* Service worker: solo en contexto seguro (HTTPS o localhost). Ruta relativa: vale bajo /n0gym/.
+   * Cuando se activa una versión nueva del service worker con la app abierta, se avisa para
+   * recargar (la página abierta sigue con los archivos con los que arrancó). */
   function registerWorker() {
     if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
     // En la app Android (Capacitor) los archivos ya van dentro del APK: no hace falta caché offline.
-    if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) return;
+    if (Forge.native.isNative()) return;
+    var hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadController) { hadController = true; return; } // primera instalación: no hay nada que recargar
+      ui.notice(t('A new version of n0gym is available.'), [
+        { label: t('Reload'), primary: true, run: reloadApp },
+        { label: t('Later') }
+      ]);
+    });
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js').catch(function (err) {
+      /* updateViaCache 'none': al buscar versión nueva, ni sw.js ni config.js salen de la caché HTTP */
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
+        var lastCheck = Date.now();
+        /* una PWA puede quedarse abierta días: al volver a ella, busca versión nueva (como mucho cada hora) */
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'visible' && Date.now() - lastCheck > 3600000) {
+            lastCheck = Date.now();
+            reg.update().catch(function () { /* sin conexión */ });
+          }
+        });
+      }).catch(function (err) {
         console.warn('Could not register the service worker:', err);
       });
     });
+  }
+
+  /* APK: los archivos web van dentro de la app, así que no se actualiza con la web.
+   * Al arrancar (como mucho una vez al día) se consulta la última release de GitHub y,
+   * si es más nueva que Forge.config.version, se ofrece descargar el .apk.
+   * Estado propio del dispositivo (no entra en las copias): localStorage "n0gym-update". */
+  var UPDATE_KEY = 'n0gym-update';
+  var RELEASES_URL = 'https://api.github.com/repos/n0shell/n0gym/releases/latest';
+  var DAY_MS = 86400000;
+
+  function versionParts(v) {
+    return String(v || '').replace(/^[^0-9]*/, '').split('.').map(function (x) { return parseInt(x, 10) || 0; });
+  }
+
+  function isNewer(candidate, current) {
+    var a = versionParts(candidate);
+    var b = versionParts(current);
+    for (var i = 0; i < Math.max(a.length, b.length); i++) {
+      if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
+    }
+    return false;
+  }
+
+  function readUpdateInfo() {
+    try { return JSON.parse(localStorage.getItem(UPDATE_KEY) || 'null') || {}; } catch (e) { return {}; }
+  }
+  function writeUpdateInfo(info) {
+    try { localStorage.setItem(UPDATE_KEY, JSON.stringify(info)); } catch (e) { /* no es crítico */ }
+  }
+
+  function offerUpdate(info) {
+    var latest = info.latest;
+    if (!latest || !isNewer(latest.tag, Forge.config.version) || info.ignored === latest.tag) return;
+    ui.notice(t('New version {version} available.', { version: latest.tag.replace(/^v/i, '') }), [
+      { label: t('Download'), primary: true, href: latest.url },
+      {
+        label: t('Ignore this version'),
+        run: function () {
+          var current = readUpdateInfo();
+          current.ignored = latest.tag;
+          writeUpdateInfo(current);
+        }
+      }
+    ]);
+  }
+
+  async function checkApkUpdate() {
+    if (!Forge.native.isNative() || navigator.onLine === false || !window.fetch) return;
+    var info = readUpdateInfo();
+    if (info.checked && Date.now() - info.checked < DAY_MS) { offerUpdate(info); return; }
+    try {
+      var ctrl = window.AbortController ? new AbortController() : null;
+      var timeout = setTimeout(function () { if (ctrl) ctrl.abort(); }, 10000);
+      var res = await fetch(RELEASES_URL, {
+        headers: { Accept: 'application/vnd.github+json' },
+        cache: 'no-store',
+        signal: ctrl ? ctrl.signal : undefined
+      });
+      clearTimeout(timeout);
+      info.checked = Date.now(); // también si falla: no se insiste más de una vez al día
+      if (res.ok) {
+        var rel = await res.json();
+        var assets = Array.isArray(rel.assets) ? rel.assets : [];
+        var apk = assets.filter(function (a) { return a.name === 'n0gym.apk'; })[0] ||
+          assets.filter(function (a) { return /\.apk$/i.test(a.name || ''); })[0];
+        if (rel.tag_name && apk && /^https:\/\/github\.com\//.test(apk.browser_download_url || '')) {
+          info.latest = { tag: String(rel.tag_name), url: apk.browser_download_url };
+        }
+      }
+      writeUpdateInfo(info);
+      offerUpdate(info);
+    } catch (e) { /* sin conexión o GitHub no responde: en silencio */ }
   }
 
   async function init() {
@@ -926,7 +1191,8 @@
     if (navigator.storage && navigator.storage.persist) {
       navigator.storage.persist().catch(function () { /* no es crítico */ });
     }
-    render();
+    await render();
+    checkApkUpdate();
   }
 
   init();

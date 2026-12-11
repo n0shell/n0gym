@@ -34,7 +34,16 @@
 - **🏠 Inicio con «Entrena hoy»:** te propone la rutina que más tiempo llevas sin hacer y muestra tu racha semanal, sesiones del mes y volumen de la semana.
 
 
-- **📊 Historial y Progreso:** gráfica del peso máximo por ejercicio, mejor marca, 1RM estimado y etiqueta de récord en cada sesión que la superas.
+- **📊 Historial y Progreso:** gráficas por ejercicio (peso máximo, 1RM estimado, volumen y repeticiones) y récords de peso, 1RM, volumen y repeticiones en cada sesión que los superas.
+
+
+- **⚖️ Peso corporal y medidas:** registra tu peso, % de grasa y medidas (cintura, pecho, brazos, muslos, cadera) y mira su evolución en Historial → Cuerpo.
+
+
+- **🇺🇸 Kilos o libras:** elige kg/cm o lb/in en Ajustes. Los datos se guardan siempre igual, así que puedes cambiar cuando quieras.
+
+
+- **⏱️ Temporizador de descanso:** pitido al terminar, pantalla encendida durante el entrenamiento y, en el APK, notificación aunque el móvil esté bloqueado.
 
 
 - **🖥️ Adaptada a Ordenador:** en pantallas grandes usa menú lateral y varias columnas.
@@ -117,5 +126,6 @@ Si quieres clonar el repositorio para probarlo, modificarlo o compilarlo en tu e
 | `/` (raíz) | La app web (HTML, CSS y JS sin dependencias), publicada con GitHub Pages |
 | `lang/` | Traducciones (es, de, fr, pt, ru, zh, hi) |
 | `icons/` | Iconos de la app (`icon.svg` es el original) |
-| `sw.js` | Service worker para uso sin conexión (sube `CACHE_VERSION` en cada publicación) |
+| `config.js` | **Única fuente de la versión** (`version`): la usan la web, el service worker y el APK |
+| `sw.js` | Service worker para uso sin conexión (red primero: siempre sirve lo último publicado) |
 | `android-app/` | Proyecto Capacitor que empaqueta la web en un APK offline |

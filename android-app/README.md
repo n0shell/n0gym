@@ -4,8 +4,12 @@ Offline Android APK of the n0gym web app (repo root). The web files are copied i
 and run in the system WebView via [Capacitor](https://capacitorjs.com): no server, no Chrome,
 no Google Play. Data lives in the app's own IndexedDB on the device.
 
-- Package: `com.n0shell.n0gym`
-- Version: `versionCode` / `versionName` in `android/app/build.gradle`
+- Package: `com.n0shell.n0gym` (applicationId and Java namespace)
+- Version: read at build time from `version` in [`../config.js`](../config.js). `versionName` is that
+  version and `versionCode` is `major*10000 + minor*100 + patch` (2.2 → 20200). Nothing else to edit.
+- Native plugins (used from the web code through `window.Capacitor.Plugins`, no bundler):
+  `@capacitor/local-notifications` (rest timer alert with the screen locked),
+  `@capacitor/filesystem` + `@capacitor/share` (exporting the backup).
 - Icons and splash: generated from `assets/` with `@capacitor/assets`
 
 ## Requirements
@@ -46,8 +50,11 @@ Or open the `android/` folder in Android Studio and press **Run**.
 
 ## Publishing a new version
 
-1. Bump `versionCode` (+1) and `versionName` in `android/app/build.gradle`,
-   `version` in `../config.js` and `CACHE_VERSION` in `../sw.js`.
-2. `npm run apk`
-3. Create a GitHub release with the APK attached as **`n0gym.apk`**, so this link always points
-   to the latest one: https://github.com/n0shell/n0gym/releases/latest/download/n0gym.apk
+1. Change `version` in `../config.js` (for example `2.2` → `2.3`). That's the only place.
+2. `npm install` (only if `package.json` changed) and `npm run apk`.
+3. Create a GitHub release whose **tag is exactly that version** (`2.3`, no `v`) with the APK
+   attached as **`n0gym.apk`**. The app compares that tag with its own version to tell users
+   that a new APK is available, and this link always points to the latest one:
+   https://github.com/n0shell/n0gym/releases/latest/download/n0gym.apk
+4. Push to `main`: GitHub Pages serves the new web version, and installed PWAs show
+   «new version, reload».

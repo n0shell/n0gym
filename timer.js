@@ -7,6 +7,13 @@
  * Preferencia (entra en las copias): localStorage "n0gym.restSeconds".
  * Estado para recuperarlo al recargar (NO entra en las copias): localStorage "n0gym-timer".
  * Posición elegida al arrastrarlo (propia del dispositivo, no entra en las copias): "n0gym-timer-pos".
+ * Sonido al terminar (entra en las copias): "n0gym.restSound" ("0" = apagado).
+ *
+ * En el entrenamiento, si no se ha arrastrado, el temporizador se encaja dentro de la barra
+ * Cancelar / Terminar (#rt-dock), así nunca tapa esos botones. Al arrastrarlo pasa a flotar.
+ * Avisos al terminar: vibración, pitido (WebAudio) y, en el APK, una notificación local
+ * programada a la hora de fin (llega aunque la pantalla esté bloqueada). Durante el
+ * entrenamiento se pide mantener la pantalla encendida (Screen Wake Lock).
  */
 (function (global) {
   'use strict';
@@ -19,6 +26,8 @@
   var PREF_KEY = 'n0gym.restSeconds';
   var STATE_KEY = 'n0gym-timer';
   var POS_KEY = 'n0gym-timer-pos';
+  var SOUND_KEY = 'n0gym.restSound';
+  var NOTIF_ID = 7301;           // id fijo: solo hay un descanso programado a la vez
   var EDGE = 8;                  // margen mínimo con los bordes al arrastrar
   var KEY_STEP = 24;             // píxeles por pulsación de flecha en el asa
   var DEFAULT_SECONDS = 90;
@@ -212,6 +221,7 @@
     var visible = context || st.status !== 'idle';
     els.root.hidden = !visible;
     document.body.classList.toggle('on-workout', context);
+    dock();
 
     var key = st.status + (context ? '1' : '0') + (visible ? '1' : '0');
     if (key !== layoutKey) {
@@ -221,6 +231,24 @@
   }
 
   /* ---------- posición y arrastre ---------- */
+
+  /* En el entrenamiento y sin posición propia, vive dentro de la barra de acciones. */
+  function dock() {
+    var slot = document.getElementById('rt-dock');
+    var docked = !!(context && !pos && !drag && slot);
+    var parent = docked ? slot : document.body;
+    if (els.root.parentNode !== parent) parent.appendChild(els.root);
+    if (docked !== els.root.classList.contains('rt-docked')) {
+      els.root.classList.toggle('rt-docked', docked);
+      if (docked) {
+        els.root.style.left = '';
+        els.root.style.top = '';
+        els.root.style.bottom = '';
+      } else if (pos) {
+        applyPos();
+      }
+    }
+  }
 
   function clamp(n, min, max) { return Math.min(max, Math.max(min, n)); }
 
@@ -242,7 +270,7 @@
   }
 
   function applyPos() {
-    if (!pos || els.root.hidden) return;
+    if (!pos || els.root.hidden || els.root.classList.contains('rt-docked')) return;
     var v = viewport();
     var w = els.root.offsetWidth;
     var h = els.root.offsetHeight;
@@ -265,6 +293,7 @@
     els.root.style.left = '';
     els.root.style.top = '';
     els.root.style.bottom = '';
+    dock();
   }
 
   function loadPos() {
@@ -279,6 +308,10 @@
     if (e.button !== undefined && e.button !== 0) return;
     var r = els.root.getBoundingClientRect();
     drag = { id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top };
+    if (els.root.classList.contains('rt-docked')) {
+      dock();             // sale de la barra y pasa a flotar donde estaba
+      place(r.left, r.top);
+    }
     try { els.grip.setPointerCapture(e.pointerId); } catch (err) { /* no es crítico */ }
     els.root.classList.add('rt-dragging');
     setPanel(false, false);
@@ -303,6 +336,10 @@
     if (!dx && !dy) return;
     e.preventDefault();
     var r = els.root.getBoundingClientRect();
+    if (els.root.classList.contains('rt-docked')) {
+      pos = { fx: 0, fy: 0 }; // deja de estar encajado
+      dock();
+    }
     place(r.left + dx, r.top + dy);
     savePos();
   }
@@ -323,6 +360,112 @@
   function persist() {
     if (st.status === 'idle') lsRemove(STATE_KEY);
     else lsSet(STATE_KEY, JSON.stringify({ status: st.status, endAt: st.endAt, remainingMs: st.remainingMs }));
+  }
+
+  /* ---------- avisos: sonido, notificación nativa y pantalla encendida ---------- */
+
+  var audio = null;
+  var notifChain = Promise.resolve();
+  var notifReady = null;
+  var wake = null;
+  var waking = false;
+
+  function soundOn() { return lsGet(SOUND_KEY) !== '0'; }
+
+  /* El audio solo puede arrancar dentro de un toque: se prepara al iniciar el descanso. */
+  function unlockAudio() {
+    try {
+      var AC = global.AudioContext || global.webkitAudioContext;
+      if (!AC || !soundOn()) return;
+      if (!audio) audio = new AC();
+      if (audio.state === 'suspended') audio.resume().catch(function () { /* no es crítico */ });
+    } catch (e) { /* sin audio */ }
+  }
+
+  function beep() {
+    if (!audio || !soundOn()) return;
+    try {
+      var t0 = audio.currentTime + 0.02;
+      [0, 0.28, 0.56].forEach(function (d) {
+        var osc = audio.createOscillator();
+        var gain = audio.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = d === 0.56 ? 1175 : 880;
+        gain.gain.setValueAtTime(0.0001, t0 + d);
+        gain.gain.exponentialRampToValueAtTime(0.4, t0 + d + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.2);
+        osc.connect(gain);
+        gain.connect(audio.destination);
+        osc.start(t0 + d);
+        osc.stop(t0 + d + 0.22);
+      });
+    } catch (e) { /* no es crítico */ }
+  }
+
+  function notifier() {
+    return Forge.native ? Forge.native.plugin('LocalNotifications') : null;
+  }
+
+  /* Permiso y canal (una sola vez). Resuelve el plugin o null si no se puede avisar. */
+  function prepareNotifications(LN) {
+    if (!notifReady) {
+      notifReady = LN.checkPermissions()
+        .then(function (p) { return p.display === 'granted' ? p : LN.requestPermissions(); })
+        .then(function (p) {
+          if (!p || p.display !== 'granted') return null;
+          if (!LN.createChannel) return LN;
+          return LN.createChannel({ id: 'rest', name: t('Rest timer'), importance: 5, vibration: true, visibility: 1 })
+            .catch(function () { /* canal ya creado o no soportado */ })
+            .then(function () { return LN; });
+        })
+        .catch(function () { notifReady = null; return null; });
+    }
+    return notifReady;
+  }
+
+  /* Deja programada (o anulada) la notificación según el estado actual. Las llamadas se
+   * encadenan para que un "saltar" rápido nunca quede detrás de un "programar". */
+  function syncNotification() {
+    var LN = notifier();
+    if (!LN) return;
+    notifChain = notifChain.then(function () {
+      var endAt = st.status === 'running' ? st.endAt : null;
+      if (!endAt && !notifReady) return null; // nunca se programó nada: no hace falta pedir permiso
+      return prepareNotifications(LN).then(function (ln) {
+        if (!ln) return null;
+        return ln.cancel({ notifications: [{ id: NOTIF_ID }] }).catch(function () { /* no había */ }).then(function () {
+          endAt = st.status === 'running' ? st.endAt : null; // estado más reciente
+          if (!endAt || endAt <= Date.now() + 1000) return null;
+          return ln.schedule({
+            notifications: [{
+              id: NOTIF_ID,
+              title: t('Rest finished'),
+              body: t('Time for the next set.'),
+              channelId: 'rest',
+              schedule: { at: new Date(endAt), allowWhileIdle: true }
+            }]
+          });
+        });
+      });
+    }).catch(function () { /* no es crítico */ });
+  }
+
+  /* Pantalla encendida mientras se está en el entrenamiento y la app es visible. */
+  function syncWakeLock() {
+    var want = context && document.visibilityState === 'visible';
+    if (want && !wake && !waking && global.navigator && global.navigator.wakeLock) {
+      waking = true;
+      global.navigator.wakeLock.request('screen').then(function (lock) {
+        waking = false;
+        wake = lock;
+        lock.addEventListener('release', function () { if (wake === lock) wake = null; });
+        if (!(context && document.visibilityState === 'visible')) syncWakeLock();
+      }, function () { waking = false; });
+    } else if (!want && wake) {
+      var lock = wake;
+      wake = null;
+      lock.release().catch(function () { /* ya liberado */ });
+    }
   }
 
   function vibrate() {
@@ -354,17 +497,23 @@
     st = next(st, 'tick', now);
     if (st !== before) {
       persist();
-      if (st.status === 'done' && now - st.endAt < VIBRATE_WINDOW_MS) vibrate();
+      if (st.status === 'done' && now - st.endAt < VIBRATE_WINDOW_MS) {
+        vibrate();
+        beep();
+      }
     }
     render();
     ensureTick();
   }
 
   function apply(action, arg) {
+    if (action === 'start' || action === 'reset' || action === 'resume') unlockAudio();
+    var before = st;
     st = next(st, action, Date.now(), arg);
     persist();
     render();
     ensureTick();
+    if (st !== before) syncNotification();
   }
 
   function setDuration(seconds) {
@@ -434,12 +583,14 @@
     /* Al volver a la app (pestaña suspendida, pantalla bloqueada) se recalcula con la hora real. */
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible') tick();
+      syncWakeLock();
     });
     global.addEventListener('pageshow', tick);
 
     persist();
     render();
     ensureTick();
+    if (st.status === 'running') syncNotification(); // tras recargar con un descanso en marcha
   }
 
   /* ---------- API pública ---------- */
@@ -455,6 +606,12 @@
       if (!inited) return;
       context = !!on;
       render();
+      syncWakeLock();
+    },
+    soundOn: soundOn,
+    setSound: function (on) {
+      lsSet(SOUND_KEY, on ? '1' : '0');
+      if (on) { unlockAudio(); beep(); } // se oye una muestra al activarlo
     },
     /* expuesto para pruebas */
     core: { next: next, remainingMs: remainingMs, fmt: fmt, clampSeconds: clampSeconds, idleState: idleState }
