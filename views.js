@@ -533,13 +533,9 @@
       '<section class="card"><h3>' + esc(t('Support and community')) + '</h3>' +
       '<p class="muted">' + esc(t('Questions, suggestions or bug reports? Join the community.')) + '</p>' +
       '<a class="btn block" href="' + esc(Forge.config.discord) + '" target="_blank" rel="noopener noreferrer">' + esc(t('Join Discord')) + '</a></section>' +
-      '<section class="card"><h3>' + esc(t('Donations')) + ' · Solana / USDC</h3>' +
-      '<p class="muted">' + esc(t('You can support the development of n0gym v{version}.', { version: Forge.config.version })) + '</p>' +
-      '<dl class="kv"><div><dt>' + esc(t('Network')) + '</dt><dd>' + esc(Forge.config.donate.network) + '</dd></div></dl>' +
-      '<div class="field mt"><span id="wallet-label">' + esc(t('Wallet address')) + '</span>' +
-      '<div class="row"><input id="wallet-address" class="wallet" type="text" readonly spellcheck="false" autocomplete="off" aria-labelledby="wallet-label" value="' + esc(Forge.config.donate.address) + '">' +
-      '<button type="button" class="btn btn-ghost copy-btn" data-action="copy-wallet" aria-label="' + esc(t('Copy the address')) + '">' + esc(t('Copy')) + '</button></div></div>' +
-      '<p class="muted small">' + esc(t('Send only through the Solana network (SOL or USDC).')) + '</p></section>' +
+      '<section class="card"><h3>' + esc(t('Support n0gym')) + '</h3>' +
+      '<p class="muted">' + esc(t('n0gym is free and ad-free. If you find it useful, you can support its development on GitHub Sponsors.')) + '</p>' +
+      '<a class="btn block" href="' + esc(Forge.config.sponsor) + '" target="_blank" rel="noopener noreferrer">' + esc(t('Sponsor on GitHub')) + '</a></section>' +
       '<p class="muted small center">' + esc(t('n0gym v{version}, created by n0shell', { version: Forge.config.version })) + '</p>'
     );
   }
