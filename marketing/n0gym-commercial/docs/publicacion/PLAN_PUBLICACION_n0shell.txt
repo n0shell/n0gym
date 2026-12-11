@@ -6,8 +6,8 @@ Cada día dice: QUÉ archivo, DÓNDE subirlo y el TEXTO para copiar y pegar
 (lo que hay entre las líneas -----).
 
 Archivos:
-  .zip de la campaña  -> 01_VIDEOS/, 02_IMAGENES/, 07_PUBLICACION/subtitulos/
-  Reels de Año Nuevo  -> N0GYM_Reel2027_15s_9x16_1080x1920.mp4
+  .zip de la campaña  → 01_VIDEOS/, 02_IMAGENES/, 07_PUBLICACION/subtitulos/
+  Reels de Año Nuevo  → N0GYM_Reel2027_15s_9x16_1080x1920.mp4
                          N0GYM_Reel2027_30s_9x16_1080x1920.mp4
                          (con sus subtítulos reel_2027_15s.srt / reel_2027_30s.srt)
 
@@ -52,7 +52,7 @@ N0GYM es una app de gimnasio rápida y sencilla para organizar tus rutinas, regi
 ✅ Tus datos se guardan en tu dispositivo
 ✅ Sin cuentas. Sin registros. Funciona sin conexión.
 
-📱 Android (APK) · 🍏 iPhone (desde Safari: Compartir > Añadir a pantalla de inicio) · 💻 Navegador
+📱 Android (APK) · 🍏 iPhone (desde Safari: Compartir → Añadir a pantalla de inicio) · 💻 Navegador
 👉 https://n0gym.n0shell.es/
 
 ⏱️ Capítulos
@@ -73,7 +73,7 @@ n0gym, n0shell, app gimnasio, app gym, registro entrenamiento, rutinas gimnasio,
 
 [3] INSTAGRAM STORY
 VÍDEO:   01_VIDEOS/3_Anuncio_corto_15s_9x16.mp4
-STICKER: "Enlace" -> https://n0gym.n0shell.es/   ·  texto del sticker: PROBAR N0GYM
+STICKER: "Enlace" → https://n0gym.n0shell.es/   ·  texto del sticker: PROBAR N0GYM
 Después: guárdala en una Historia destacada llamada "N0GYM"
          (portada de la destacada: 02_IMAGENES/redes_sociales/logo_perfil_1080x1080.png)
 
@@ -112,14 +112,14 @@ Sin cuentas. Sin registros. Funciona sin conexión.
 #####################################################################
 DEL 12 AL 25 DE DICIEMBRE · solo Stories (2 recordatorios)
 #####################################################################
-MARTES 15 y SÁBADO 19 de diciembre -> INSTAGRAM STORY
+MARTES 15 y SÁBADO 19 de diciembre → INSTAGRAM STORY
 Vuelve a subir 01_VIDEOS/3_Anuncio_corto_15s_9x16.mp4 con el sticker de
 enlace. Encima puedes poner un texto:
 ---------------------------------------------------------------------
 ¿Ya la has probado? 💪
 ---------------------------------------------------------------------
 
-MARTES 22 de diciembre -> INSTAGRAM STORY (adelanto de enero)
+MARTES 22 de diciembre → INSTAGRAM STORY (adelanto de enero)
 Sube 02_IMAGENES/fotogramas_promocionales/07_logo_final.png con este texto:
 ---------------------------------------------------------------------
 Algo para tus propósitos de 2027… 👀
