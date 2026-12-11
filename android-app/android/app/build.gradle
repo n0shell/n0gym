@@ -5,7 +5,7 @@ def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayout
 def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
 
 // La versión sale de un solo sitio: `version` en config.js (raíz del repo).
-// versionName = "2.2"; versionCode = mayor*10000 + menor*100 + parche (2.2 -> 20200), siempre creciente.
+// versionName = "3.0"; versionCode = mayor*10000 + menor*100 + parche (3.0 -> 30000), siempre creciente.
 def webConfig = rootProject.file('../../config.js')
 def versionMatch = (webConfig.text =~ /version:\s*'(\d+)\.(\d+)(?:\.(\d+))?'/)
 if (!versionMatch.find()) throw new GradleException("No se encontró version: 'X.Y' en " + webConfig)
