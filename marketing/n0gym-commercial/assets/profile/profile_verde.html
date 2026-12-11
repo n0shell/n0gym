@@ -1,0 +1,26 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Unb;src:url(Unbounded.ttf);font-weight:200 900}
+html,body{margin:0;background:#000}
+.p{width:1080px;height:1080px;position:relative;overflow:hidden;
+   background:radial-gradient(circle at 50% 45%, #2a3a0c 0%, #0e1405 38%, #050605 70%)}
+.grid{position:absolute;inset:0;background-image:linear-gradient(rgba(198,244,50,.07) 2px,transparent 2px),linear-gradient(90deg,rgba(198,244,50,.07) 2px,transparent 2px);
+   background-size:60px 60px;-webkit-mask-image:radial-gradient(circle at 50% 50%,#000 20%,transparent 65%)}
+.c{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;white-space:nowrap}
+/* A: terminal >_ */
+.term{width:560px;height:420px;border:22px solid #c6f432;border-radius:70px;display:flex;align-items:center;justify-content:center;gap:24px;
+   box-shadow:0 0 80px rgba(198,244,50,.55), inset 0 0 60px rgba(198,244,50,.25);background:rgba(5,3,8,.6)}
+.term span{font-family:'JetBrains Mono',monospace;font-weight:800;font-size:230px;color:#f4f6f0;text-shadow:0 0 40px rgba(198,244,50,.8);line-height:1}
+.term .cur{color:#c6f432}
+/* B: n0 monogram */
+.mono{font-family:Unb;font-weight:800;font-size:470px;letter-spacing:-.04em;color:#f4f6f0;line-height:1;text-shadow:0 0 60px rgba(198,244,50,.6)}
+.mono b{color:#c6f432;font-weight:800;position:relative;display:inline-block}
+.mono b::after{content:'';position:absolute;left:50%;top:50%;width:30px;height:235px;background:#0a0f04;border-radius:15px;transform:translate(-50%,-44%) rotate(28deg)}
+/* C: ./n0shell. */
+.word{font-family:Unb;font-weight:700;font-size:150px;letter-spacing:-.03em;color:#fff;text-shadow:0 0 50px rgba(198,244,50,.6)}
+.word i{font-style:normal;color:#c6f432}
+.prompt{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:58px;color:#c6f432;margin-bottom:26px;letter-spacing:.02em}
+</style></head><body>
+<div class="p" id="A"><div class="grid"></div><div class="c"><div class="term"><span>&gt;</span><span class="cur">_</span></div></div></div>
+<div class="p" id="B"><div class="grid"></div><div class="c"><div class="mono">n<b>0</b></div></div></div>
+<div class="p" id="C"><div class="grid"></div><div class="c"><div class="prompt">$ whoami</div><div class="word"><i>./</i>n0shell<i>.</i></div></div></div>
+</body></html>
