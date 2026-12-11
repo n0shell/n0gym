@@ -41,7 +41,7 @@ export function getCut(name, P) {
       end: { t0: 51.0, mark: 51.2, word: 51.8, l1: 53.4, l2: 54.4, url: 55.6, plat: 56.2, out: 59.6, t1: 60 },
       type: [
         T('c1', 3.0, 6.7, 'EL PROGRESO<br>NO ES CASUALIDAD.', { x: 50, y: 50 }, 'big'),
-        T('c2', 8.4, 11.2, `ES ${A('CONTROL.')}`, P ? { x: 50, y: 15 } : { x: 20, y: 50 }, 'big'),
+        T('c2', 8.4, 11.2, P ? `ES ${A('CONTROL.')}` : `ES<br>${A('CONTROL.')}`, P ? { x: 50, y: 15 } : { x: 6, y: 50 }, 'big', { align: 'left' }),
         T('c3', 14.6, 18.0, 'ORGANIZA TUS RUTINAS.', P ? lower : { x: 66, y: 82 }),
         T('c4', 18.2, 21.8, `ENTRENA CON ${A('UN PLAN.')}`, P ? lower : { x: 66, y: 82 }),
         T('c5', 22.3, 25.6, 'REGISTRA CADA SESIÓN.', lower),

@@ -97,7 +97,7 @@ export function makeDataSpace(values) {
   const grid = new THREE.GridHelper(60, 60, 0x4a5c12, 0x1c2208); grid.material.transparent = true; grid.material.opacity = 0.7; g.add(grid);
   const n = values.length, min = Math.min(...values) - 5, max = Math.max(...values);
   const pts = values.map((v, i) => new THREE.Vector3((i - (n - 1) / 2) * 0.9, 0.3 + ((v - min) / (max - min)) * 3.2, 0));
-  const barMat = new THREE.MeshPhysicalMaterial({ color: 0x1a1f0b, metalness: 0.6, roughness: 0.25, transparent: true, opacity: 0.85, clearcoat: 1 });
+  const barMat = new THREE.MeshStandardMaterial({ color: 0x1a1f0b, metalness: 0.5, roughness: 0.6, transparent: true, opacity: 0.85, envMapIntensity: 0.4 });
   const capMat = new THREE.MeshBasicMaterial({ color: ACCENT_HEX, toneMapped: false });
   g.userData.bars = pts.map(p => {
     const b = new THREE.Mesh(new RoundedBoxGeometry(0.5, 1, 0.5, 3, 0.04), barMat.clone()); b.position.set(p.x, 0, 0); g.add(b);

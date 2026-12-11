@@ -155,7 +155,7 @@ export function createWorld(W, H) {
       // real UI panels: KPI (best weight / 1RM), record card
       const show = (m, at, x, y, z, ry, s = 1) => { const a = easeOut(prog(t, at, at + 0.9)); setOpacity(m, a); m.position.set(x, y + (1 - a) * -0.3, z); m.rotation.set(0, ry, 0); m.scale.setScalar(s); };
       if (P) { show(panels.kpi, 3.4, 0, 5.4, 0.8, 0, 2.5); show(panels.record, 4.8, 0, -1.2, 1.6, 0, 1.9); }
-      else { show(panels.kpi, 3.4, 1.9, 4.6, 1.2, -0.25, 2.2); show(panels.record, 4.8, -1.7, 2.6, 1.8, 0.35, 1.6); }
+      else { show(panels.kpi, 3.4, 1.45, 3.55, 1.2, -0.25, 1.75); show(panels.record, 4.8, -1.9, 1.85, 1.8, 0.35, 1.6); }
       const u = t / d, ang = lerp(-0.55, 0.42, easeInOut(u));
       const R = P ? 13 : lerp(9.5, 8.0, u);
       cam(Math.sin(ang) * R, lerp(1.4, 3.2, u) + (P ? 1.2 : 0), Math.cos(ang) * R, 0, P ? 2.3 : 1.9, 0);
