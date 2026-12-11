@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>N0GYM — TAKE CONTROL · render stage</title>
+<script type="importmap">{ "imports": { "three": "../node_modules/three/build/three.module.js", "three/addons/": "../node_modules/three/examples/jsm/" } }</script>
+<style>
+  html, body { margin: 0; background: #000; overflow: hidden; }
+  #stage, #fx, #type, #end { position: absolute; inset: 0; }
+  #stage canvas { display: block; }
+  :root { --acc: #c6f432; --vw: 1vw; }
+  body { font-family: 'Inter Display', 'Inter', sans-serif; color: #f4f6f0; -webkit-font-smoothing: antialiased; }
+  .cue { position: absolute; white-space: nowrap; text-transform: uppercase; font-weight: 800; line-height: 1.02; text-shadow: 0 0 calc(var(--vw)*2) rgba(0,0,0,.65); }
+  .cue.big { font-size: calc(var(--vw) * 5.2); font-weight: 900; }
+  .cue.title { font-size: calc(var(--vw) * 3.1); }
+  .cue.label { font-size: calc(var(--vw) * 2.0); font-weight: 800; }
+  .cue.sub { font-size: calc(var(--vw) * 1.55); font-weight: 600; color: #d9dcd3; }
+  .cue.kicker { font-size: calc(var(--vw) * 1.05); font-weight: 700; color: var(--acc); }
+  .cue.body { font-size: calc(var(--vw) * 1.35); font-weight: 500; text-transform: none; color: #b9bdb3; line-height: 1.45; letter-spacing: 0 !important; }
+  .portrait .cue.big { font-size: calc(var(--vw) * 6.8); }
+  .portrait .cue.title { font-size: calc(var(--vw) * 5.2); }
+  .portrait .cue.label { font-size: calc(var(--vw) * 4.6); }
+  .portrait .cue.sub { font-size: calc(var(--vw) * 4.0); }
+  .acc { color: var(--acc); }
+  #flash { position: absolute; inset: 0; opacity: 0; }
+  #black { position: absolute; inset: 0; background: #000; opacity: 0; }
+  #vig { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,.55) 100%); }
+  #grain { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .07; mix-blend-mode: overlay; }
+  #end { display: none; }
+  #end .wrap { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); text-align: center; }
+  #mark { width: calc(var(--vw) * 8); height: auto; display: block; margin: 0 auto calc(var(--vw)*1.2); }
+  #word { font-size: calc(var(--vw) * 9); font-weight: 900; letter-spacing: .06em; line-height: 1;
+          background: linear-gradient(100deg, #f4f6f0 0%, #f4f6f0 42%, #f6ffd0 48%, #c6f432 50%, #f6ffd0 52%, #f4f6f0 58%, #f4f6f0 100%);
+          background-size: 400% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
+  #word b { color: var(--acc); -webkit-text-fill-color: var(--acc); font-weight: 900; }
+  #l1, #l2 { font-size: calc(var(--vw) * 2.6); font-weight: 800; letter-spacing: .14em; margin-top: calc(var(--vw) * 1.6); }
+  #l2 { margin-top: calc(var(--vw) * .5); color: var(--acc); }
+  #url { font-size: calc(var(--vw) * 1.55); font-weight: 600; margin-top: calc(var(--vw) * 2.6); color: #f4f6f0; letter-spacing: .04em; }
+  #plat { font-size: calc(var(--vw) * 1.1); font-weight: 700; margin-top: calc(var(--vw) * .9); letter-spacing: .4em; color: #9ea39a; }
+  #streak { position: absolute; left: 50%; top: 46%; width: 120%; height: calc(var(--vw) * .25); transform: translate(-50%, -50%);
+            background: radial-gradient(ellipse at center, rgba(214,255,90,.95) 0%, rgba(198,244,50,.35) 25%, rgba(0,0,0,0) 60%); filter: blur(2px); }
+  #glow { position: absolute; left: 50%; top: 40%; width: calc(var(--vw)*60); height: calc(var(--vw)*30); transform: translate(-50%,-50%);
+          background: radial-gradient(ellipse at center, rgba(198,244,50,.16), rgba(0,0,0,0) 65%); }
+  .portrait #mark { width: calc(var(--vw) * 18); }
+  .portrait #word { font-size: calc(var(--vw) * 19); }
+  .portrait #l1, .portrait #l2 { font-size: calc(var(--vw) * 5.0); letter-spacing: .06em; white-space: nowrap; }
+  .portrait #url { font-size: calc(var(--vw) * 4.2); margin-top: calc(var(--vw) * 6); }
+  .portrait #plat { font-size: calc(var(--vw) * 3.2); letter-spacing: .3em; margin-top: calc(var(--vw) * 2); }
+  .portrait #l1 { margin-top: calc(var(--vw) * 4); }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="fx"><div id="black"></div><div id="vig"></div><canvas id="grain" width="480" height="270"></canvas><div id="flash"></div></div>
+<div id="type"></div>
+<div id="end"><div id="glow"></div><div id="streak"></div>
+  <div class="wrap">
+    <img id="mark" src="../assets/generated/logo-mark.svg" alt="">
+    <div id="word">N<b>0</b>GYM</div>
+    <div id="l1">NO ENTRENES A CIEGAS.</div>
+    <div id="l2">ENTRENA CON CONTROL.</div>
+    <div id="url">https://n0gym.n0shell.es/</div>
+    <div id="plat">ANDROID · IPHONE · WEB</div>
+  </div>
+</div>
+<script type="module">
+import { loadScreens } from '../components/screens.js';
+import { createWorld } from './world.js';
+import { getCut } from './cuts.js';
+import { renderType } from '../components/typography.js';
+import { prog, easeOut, easeInOut, clamp, rng } from '../components/util.js';
+
+const q = new URLSearchParams(location.search);
+const W = +q.get('w') || 1920, H = +q.get('h') || 1080, CUT = q.get('cut') || 'main';
+const P = H > W;
+document.body.style.width = W + 'px'; document.body.style.height = H + 'px';
+document.documentElement.style.setProperty('--vw', (W / 100) + 'px');
+if (P) document.body.classList.add('portrait');
+await document.fonts.load('900 40px "Inter Display"'); await document.fonts.load('800 40px "Inter Display"'); await document.fonts.load('600 40px Inter');
+await loadScreens();
+const world = createWorld(W, H);
+const cut = getCut(CUT, P);
+const $ = id => document.getElementById(id);
+const grain = $('grain').getContext('2d');
+
+function setEnd(t, E) {
+  const on = t >= E.t0 && t <= E.t1;
+  $('end').style.display = on ? 'block' : 'none'; if (!on) return;
+  const out = 1 - prog(t, E.out, E.out + 0.4);
+  const a = (k, d = 0.7) => easeOut(prog(t, E[k], E[k] + d)) * out;
+  const m = a('mark', 0.9);
+  $('mark').style.opacity = m; $('mark').style.transform = `scale(${0.82 + 0.18 * m})`; $('mark').style.filter = `blur(${(1 - m) * 12}px) drop-shadow(0 0 ${20 * m}px rgba(198,244,50,.35))`;
+  const w = a('word', 0.9);
+  $('word').style.opacity = w; $('word').style.letterSpacing = (0.06 + (1 - w) * 0.35) + 'em'; $('word').style.filter = `blur(${(1 - w) * 10}px)`;
+  $('word').style.backgroundPosition = `${100 - 100 * clamp((t - E.word - 0.4) / 1.4)}% 0`;
+  const sw = prog(t, E.mark, E.mark + 1.2);
+  $('streak').style.opacity = Math.sin(Math.PI * sw) * out; $('streak').style.transform = `translate(-50%,-50%) scaleX(${0.2 + 0.8 * easeOut(sw)})`;
+  $('glow').style.opacity = 0.9 * m;
+  for (const k of ['l1', 'l2', 'url', 'plat']) { const v = a(k, 0.6); $(k).style.opacity = v; $(k).style.transform = `translateY(${(1 - v) * 14}px)`; $(k).style.filter = `blur(${(1 - v) * 8}px)`; }
+}
+function setMidLogo(t) {
+  if (!cut.logoMid) return false;
+  const [a, b] = cut.logoMid; if (t < a || t > b) return false;
+  $('end').style.display = 'block';
+  const m = easeOut(prog(t, a + 0.2, a + 1.0)) * (1 - prog(t, b - 0.25, b));
+  ['l1', 'l2', 'url', 'plat'].forEach(k => ($(k).style.opacity = 0));
+  $('mark').style.opacity = m; $('mark').style.transform = `scale(${0.85 + 0.15 * m})`; $('mark').style.filter = 'none';
+  $('word').style.opacity = m; $('word').style.letterSpacing = (0.06 + (1 - m) * 0.3) + 'em'; $('word').style.filter = `blur(${(1 - m) * 8}px)`;
+  $('word').style.backgroundPosition = `${100 - 100 * prog(t, a + 0.4, b)}% 0`;
+  const sw = prog(t, a, a + 1.1); $('streak').style.opacity = Math.sin(Math.PI * sw); $('streak').style.transform = `translate(-50%,-50%) scaleX(${0.2 + 0.8 * sw})`;
+  $('glow').style.opacity = m;
+  return m;
+}
+
+window.renderFrame = (t) => {
+  const s = cut.shots.find(s => t >= s[0] && t < s[1]) || cut.shots[cut.shots.length - 1];
+  const o = s[3] || {}, sp = o.speed || 1;
+  world.shots[s[2]]((t - s[0]) * sp, (s[1] - s[0]) * sp, o);
+  world.render();
+  renderType(cut.type, t);
+  // transitions
+  let fl = 0, col = 'white';
+  for (const [tc, w, c] of cut.flashes) { const d = t - tc; const v = d < 0 ? Math.exp(-((d / (w * 0.35)) ** 2)) : Math.exp(-d / (w * 0.45)); if (v > fl) { fl = v; col = c; } }
+  $('flash').style.opacity = (fl * 0.85).toFixed(3);
+  $('flash').style.background = col === 'lime' ? 'radial-gradient(ellipse at center, rgba(230,255,140,1), rgba(198,244,50,.55) 60%, rgba(0,0,0,0))' : 'radial-gradient(ellipse at center, #fff, rgba(255,255,255,.6) 60%, rgba(255,255,255,.2))';
+  let bl = 0;
+  for (const [a, b, k] of cut.fades) { if (k === 'in' && t < b) bl = Math.max(bl, 1 - easeInOut(prog(t, a, b))); if (k === 'out' && t >= a) bl = Math.max(bl, easeInOut(prog(t, a, b))); }
+  const mid = setMidLogo(t);
+  if (mid !== false) bl = Math.max(bl, 0.82 * Math.min(1, mid * 1.4));
+  else setEnd(t, cut.end);
+  $('black').style.opacity = bl.toFixed(3);
+  // film grain (seeded per frame)
+  const r = rng(Math.floor(t * 30) + 1), img = grain.createImageData(480, 270);
+  for (let i = 0; i < img.data.length; i += 4) { const v = r() * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; }
+  grain.putImageData(img, 0, 0);
+  return true;
+};
+window.CUT_DURATION = cut.duration;
+window.READY = true;
+</script>
+</body>
+</html>

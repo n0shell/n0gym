@@ -1,0 +1,314 @@
+{
+ "campaign": "N0GYM \u2014 TAKE CONTROL",
+ "people_in_footage": 0,
+ "assets": [
+  {
+   "path": "assets/generated/logo-mark.svg",
+   "bytes": 499,
+   "sha256": "26ca993d94f3f63a",
+   "source": "Derived from repository icons/icon.svg",
+   "license": "Project-owned"
+  },
+  {
+   "path": "assets/music/demo_music.wav",
+   "bytes": 5760044,
+   "sha256": "0cc23265695a32f9",
+   "source": "Synthesized by scripts/audio.py (original)",
+   "license": "Project-owned"
+  },
+  {
+   "path": "assets/music/logo_music.wav",
+   "bytes": 1152044,
+   "sha256": "2ec2eae948533d97",
+   "source": "Synthesized by scripts/audio.py (original)",
+   "license": "Project-owned"
+  },
+  {
+   "path": "assets/music/main_music.wav",
+   "bytes": 11520044,
+   "sha256": "ff283db7c2e94b89",
+   "source": "Synthesized by scripts/audio.py (original)",
+   "license": "Project-owned"
+  },
+  {
+   "path": "assets/music/short_music.wav",
+   "bytes": 2880044,
+   "sha256": "7e1111fb963cd849",
+   "source": "Synthesized by scripts/audio.py (original)",
+   "license": "Project-owned"
+  },
+  {
+   "path": "assets/recordings/phone-walkthrough.webm",
+   "bytes": 1094170,
+   "sha256": "6b76a877bac15058",
+   "source": "Playwright capture of https://n0gym.n0shell.es/ (demo data)",
+   "license": "Project-owned"
+  },
+  {
+   "path": "assets/screenshots/desktop-exercise-bench.png",
+   "bytes": 284309,
+   "sha256": "38c72a0580136103",
+   "source": "Playwright capture of https://n0gym.n0shell.es/ (demo data)",
+   "license": "Project-owned"
+  },
+  {
+   "path": "assets/screenshots/desktop-history.png",
+   "bytes": 252049,
+   "sha256": "a4c625719607e7f4",
+   "source": "Playwright capture of https://n0gym.n0shell.es/ (demo data)",
+   "license": "Project-owned"
+  },
+  {
+   "path": "assets/screenshots/desktop-home.png",
+   "bytes": 552770,
+   "sha256": "239e1e3f38c8117a",
+   "source": "Playwright capture of https://n0gym.n0shell.es/ (demo data)",
+   "license": "Project-owned"
+  },
+  {
+   "path": "assets/screenshots/desktop-routines.png",
+   "bytes": 209604,
+   "sha256": "c951fafe0a0290fd",
+   "source": "Playwright capture of https://n0gym.n0shell.es/ (demo data)",
+   "license": "Project-owned"
+  },
+  {
+   "path": "assets/screenshots/phone-exercise-bench-full.png",
+   "bytes": 768492,
+   "sha256": "410ece6f2a9935bc",
+   "source": "Playwright capture of https://n0gym.n0shell.es/ (demo data)",
+   "license": "Project-owned"
+  },
+  {
+   "path": "assets/screenshots/phone-exercise-bench.png",
+   "bytes": 254981,
+   "sha256": "955b88f8ab45f5c3",
+   "source": "Playwright capture of https://n0gym.n0shell.es/ (demo data)",
+   "license": "Project-owned"
+  },
+  {
+   "path": "assets/screenshots/phone-exercise-squat-full.png",
+   "bytes": 751902,
+   "sha256": "7e76992f69912e4c",
+   "source": "Playwright capture of https://n0gym.n0shell.es/ (demo data)",
+   "license": "Project-owned"
+  },
+  {
+   "path": "assets/screenshots/phone-exercise-squat.png",
+   "bytes": 265613,
+   "sha256": "b2a7b000e47540f7",
+   "source": "Playwright capture of https://n0gym.n0shell.es/ (demo data)",
+   "license": "Project-owned"
+  },
+  {
+   "path": "assets/screenshots/phone-exercises-full.png",
+   "bytes": 344944,
+   "sha256": "86dd4874cd5c1009",
+   "source": "Playwright capture of https://n0gym.n0shell.es/ (demo data)",
+   "license": "Project-owned"
+  },
+  {
+   "path": "assets/screenshots/phone-exercises.png",
+   "bytes": 218673,
+   "sha256": "60e5102acfeec593",
+   "source": "Playwright capture of https://n0gym.n0shell.es/ (demo data)",
+   "license": "Project-owned"
+  },
+  {
+   "path": "assets/screenshots/phone-history-detail-full.png",
+   "bytes": 219772,
+   "sha256": "1cacbb6a05efd7df",
+   "source": "Playwright capture of https://n0gym.n0shell.es/ (demo data)",
+   "license": "Project-owned"
+  },
+  {
+   "path": "assets/screenshots/phone-history-detail.png",
+   "bytes": 237217,
+   "sha256": "63dc2f8969809c25",
+   "source": "Playwright capture of https://n0gym.n0shell.es/ (demo data)",
+   "license": "Project-owned"
+  },
+  {
+   "path": "assets/screenshots/phone-history-full.png",
+   "bytes": 1298777,
+   "sha256": "55d869c380f04be5",
+   "source": "Playwright capture of https://n0gym.n0shell.es/ (demo data)",
+   "license": "Project-owned"
+  },
+  {
+   "path": "assets/screenshots/phone-history.png",
+   "bytes": 258597,
+   "sha256": "d4ebb665d464be7f",
+   "source": "Playwright capture of https://n0gym.n0shell.es/ (demo data)",
+   "license": "Project-owned"
+  },
+  {
+   "path": "assets/screenshots/phone-home-full.png",
+   "bytes": 618397,
+   "sha256": "4c6be1373037df43",
+   "source": "Playwright capture of https://n0gym.n0shell.es/ (demo data)",
+   "license": "Project-owned"
+  },
+  {
+   "path": "assets/screenshots/phone-home.png",
+   "bytes": 467424,
+   "sha256": "cac690317c432151",
+   "source": "Playwright capture of https://n0gym.n0shell.es/ (demo data)",
+   "license": "Project-owned"
+  },
+  {
+   "path": "assets/screenshots/phone-plates-full.png",
+   "bytes": 252532,
+   "sha256": "4389d3e3bb3b6e26",
+   "source": "Playwright capture of https://n0gym.n0shell.es/ (demo data)",
+   "license": "Project-owned"
+  },
+  {
+   "path": "assets/screenshots/phone-plates.png",
+   "bytes": 239075,
+   "sha256": "419ce2de801ef148",
+   "source": "Playwright capture of https://n0gym.n0shell.es/ (demo data)",
+   "license": "Project-owned"
+  },
+  {
+   "path": "assets/screenshots/phone-routine-full.png",
+   "bytes": 216487,
+   "sha256": "bc93eb4911e60cb1",
+   "source": "Playwright capture of https://n0gym.n0shell.es/ (demo data)",
+   "license": "Project-owned"
+  },
+  {
+   "path": "assets/screenshots/phone-routine.png",
+   "bytes": 221343,
+   "sha256": "90f714fc7e33992a",
+   "source": "Playwright capture of https://n0gym.n0shell.es/ (demo data)",
+   "license": "Project-owned"
+  },
+  {
+   "path": "assets/screenshots/phone-routines-full.png",
+   "bytes": 237318,
+   "sha256": "c4d7606de4a9a911",
+   "source": "Playwright capture of https://n0gym.n0shell.es/ (demo data)",
+   "license": "Project-owned"
+  },
+  {
+   "path": "assets/screenshots/phone-routines.png",
+   "bytes": 246683,
+   "sha256": "7948ce95fccc5e92",
+   "source": "Playwright capture of https://n0gym.n0shell.es/ (demo data)",
+   "license": "Project-owned"
+  },
+  {
+   "path": "assets/screenshots/phone-settings-full.png",
+   "bytes": 584038,
+   "sha256": "e06dd9ebf312780f",
+   "source": "Playwright capture of https://n0gym.n0shell.es/ (demo data)",
+   "license": "Project-owned"
+  },
+  {
+   "path": "assets/screenshots/phone-settings.png",
+   "bytes": 318106,
+   "sha256": "e9b1af7ee3fd1a74",
+   "source": "Playwright capture of https://n0gym.n0shell.es/ (demo data)",
+   "license": "Project-owned"
+  },
+  {
+   "path": "assets/screenshots/phone-workout-full.png",
+   "bytes": 429036,
+   "sha256": "d8c73662cb46fefd",
+   "source": "Playwright capture of https://n0gym.n0shell.es/ (demo data)",
+   "license": "Project-owned"
+  },
+  {
+   "path": "assets/screenshots/phone-workout.png",
+   "bytes": 269931,
+   "sha256": "75d4c234a3984276",
+   "source": "Playwright capture of https://n0gym.n0shell.es/ (demo data)",
+   "license": "Project-owned"
+  },
+  {
+   "path": "assets/voice/durations.json",
+   "bytes": 165,
+   "sha256": "c924fb40a1ad77ae",
+   "source": "edge-tts es-ES-AlvaroNeural (see licensing note)",
+   "license": "Verify before paid use"
+  },
+  {
+   "path": "assets/voice/v01.wav",
+   "bytes": 259286,
+   "sha256": "a68dafd545d4816c",
+   "source": "edge-tts es-ES-AlvaroNeural (see licensing note)",
+   "license": "Verify before paid use"
+  },
+  {
+   "path": "assets/voice/v02.wav",
+   "bytes": 312294,
+   "sha256": "e44890cefecc0f4f",
+   "source": "edge-tts es-ES-AlvaroNeural (see licensing note)",
+   "license": "Verify before paid use"
+  },
+  {
+   "path": "assets/voice/v03.wav",
+   "bytes": 273822,
+   "sha256": "2c71ec76cc749dae",
+   "source": "edge-tts es-ES-AlvaroNeural (see licensing note)",
+   "license": "Verify before paid use"
+  },
+  {
+   "path": "assets/voice/v04.wav",
+   "bytes": 276878,
+   "sha256": "0fd71fa8de654f97",
+   "source": "edge-tts es-ES-AlvaroNeural (see licensing note)",
+   "license": "Verify before paid use"
+  },
+  {
+   "path": "assets/voice/v05.wav",
+   "bytes": 243534,
+   "sha256": "33138676992edc00",
+   "source": "edge-tts es-ES-AlvaroNeural (see licensing note)",
+   "license": "Verify before paid use"
+  },
+  {
+   "path": "assets/voice/v06.wav",
+   "bytes": 218678,
+   "sha256": "edbf22e366f21fb0",
+   "source": "edge-tts es-ES-AlvaroNeural (see licensing note)",
+   "license": "Verify before paid use"
+  },
+  {
+   "path": "assets/voice/v07.wav",
+   "bytes": 566742,
+   "sha256": "125eb39e15789ae6",
+   "source": "edge-tts es-ES-AlvaroNeural (see licensing note)",
+   "license": "Verify before paid use"
+  },
+  {
+   "path": "assets/voice/v08.wav",
+   "bytes": 1126694,
+   "sha256": "5c708b9b01671959",
+   "source": "edge-tts es-ES-AlvaroNeural (see licensing note)",
+   "license": "Verify before paid use"
+  },
+  {
+   "path": "assets/voice/v09.wav",
+   "bytes": 357118,
+   "sha256": "69d95fb2b1685fc4",
+   "source": "edge-tts es-ES-AlvaroNeural (see licensing note)",
+   "license": "Verify before paid use"
+  },
+  {
+   "path": "assets/voice/v10.wav",
+   "bytes": 120014,
+   "sha256": "765aac87e5e4ece6",
+   "source": "edge-tts es-ES-AlvaroNeural (see licensing note)",
+   "license": "Verify before paid use"
+  },
+  {
+   "path": "assets/voice/v11.wav",
+   "bytes": 744438,
+   "sha256": "0d32ccc0494aae14",
+   "source": "edge-tts es-ES-AlvaroNeural (see licensing note)",
+   "license": "Verify before paid use"
+  }
+ ]
+}

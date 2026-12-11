@@ -1,0 +1,15 @@
+{
+  "engine": "Three.js r160 + DOM typography in headless Chromium (SwiftShader), stepped per frame",
+  "encoder": { "video": "libx264 -preset slow -crf 16 -pix_fmt yuv420p +faststart", "audio": "AAC 320 kbps 48 kHz stereo" },
+  "fps": 30,
+  "outputs": {
+    "main":     { "cut": "main",  "size": [1920, 1080], "duration": 60 },
+    "vertical": { "cut": "main",  "size": [1080, 1920], "duration": 60 },
+    "short":    { "cut": "short", "size": [1080, 1920], "duration": 15 },
+    "demo":     { "cut": "demo",  "size": [1920, 1080], "duration": 30 },
+    "logo":     { "cut": "logo",  "size": [1920, 1080], "duration": 6 }
+  },
+  "palette": { "black": "#000000", "graphite": "#15161a", "silver": "#c9ccd1", "accent (real brand)": "#c6f432", "type": "#f4f6f0" },
+  "fonts": ["Inter Display 800/900", "Inter 500/600"],
+  "loudness_target": "-14 LUFS integrated, -1 dBFS peak"
+}
