@@ -22,6 +22,9 @@
   .portrait .cue.label { font-size: calc(var(--vw) * 4.6); }
   .portrait .cue.sub { font-size: calc(var(--vw) * 4.0); }
   .acc { color: var(--acc); }
+  .cue.year { font-size: calc(var(--vw) * 24); font-weight: 900; font-feature-settings: 'zero' 0; color: #f4f6f0;
+              text-shadow: 0 0 calc(var(--vw)*3) rgba(198,244,50,.55), 0 0 calc(var(--vw)*8) rgba(198,244,50,.25); }
+  .portrait .cue.year { font-size: calc(var(--vw) * 34); }
   #flash { position: absolute; inset: 0; opacity: 0; }
   #black { position: absolute; inset: 0; background: #000; opacity: 0; }
   #vig { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,.55) 100%); }
@@ -135,6 +138,7 @@ window.renderFrame = (t) => {
   grain.putImageData(img, 0, 0);
   return true;
 };
+if (cut.endText) { $('l1').textContent = cut.endText.l1; $('l2').textContent = cut.endText.l2; for (const k of ['l1','l2']) $(k).style.fontSize = 'calc(var(--vw) * ' + (P ? 4.3 : 2.3) + ')'; }
 window.CUT_DURATION = cut.duration;
 window.READY = true;
 </script>
