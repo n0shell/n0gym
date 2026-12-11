@@ -1,0 +1,34 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;background:#000}
+.c{width:1080px;height:1920px;position:relative;overflow:hidden;font-family:'Inter Display','Inter',sans-serif;font-feature-settings:'zero' 1;
+   background:radial-gradient(circle at 50% 50%, var(--g) 0%, #050505 42%, #000 70%)}
+.ring{position:absolute;left:50%;top:50%;width:760px;height:760px;transform:translate(-50%,-50%);border-radius:50%;
+   border:6px solid var(--a);box-shadow:0 0 60px var(--s), inset 0 0 60px var(--s)}
+.in{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;width:700px}
+.lbl{color:#f4f6f0;font-weight:900;font-size:96px;letter-spacing:.06em;margin-top:28px}
+.lbl b{color:var(--a)}
+.sub{color:#a7aba2;font-weight:700;font-size:34px;letter-spacing:.3em;margin-top:14px}
+.ico{width:300px;height:300px;margin:0 auto;display:block}
+.term{width:300px;height:220px;margin:40px auto 40px;border:10px solid var(--a);border-radius:34px;display:flex;align-items:center;justify-content:center;
+   font-family:'JetBrains Mono',monospace;font-weight:800;font-size:120px;color:var(--a);box-shadow:0 0 40px var(--s)}
+.grid{display:flex;gap:34px;justify-content:center;margin-bottom:10px}
+.tile{width:170px;height:170px;border-radius:44px;display:flex;align-items:center;justify-content:center;border:5px solid var(--t);background:#0a0a0a;box-shadow:0 0 30px var(--ts)}
+.tile img{width:118px;height:118px}
+.tile .mini{font-family:'JetBrains Mono',monospace;font-weight:800;font-size:62px;color:#d96bff}
+</style></head><body>
+<!-- main: all projects -->
+<div class="c" id="proyectos" style="--a:#f4f6f0;--s:rgba(255,255,255,.18);--g:#1a1a1a">
+ <div class="ring"></div><div class="in">
+  <div class="grid">
+   <div class="tile" style="--t:#c6f432;--ts:rgba(198,244,50,.35)"><img src="../generated/logo-mark.svg"></div>
+   <div class="tile" style="--t:#d4af37;--ts:rgba(212,175,55,.35)"><img src="n0deck-mark.svg"></div>
+   <div class="tile" style="--t:#d96bff;--ts:rgba(217,107,255,.35)"><span class="mini">&gt;_</span></div>
+  </div>
+  <div class="lbl" style="font-size:88px">PROYECTOS</div><div class="sub">N0SHELL</div></div></div>
+<div class="c" id="n0gym" style="--a:#c6f432;--s:rgba(198,244,50,.35);--g:#1d2608">
+ <div class="ring"></div><div class="in"><img class="ico" src="../generated/logo-mark.svg"><div class="lbl">N<b>0</b>GYM</div><div class="sub">GYM APP</div></div></div>
+<div class="c" id="n0deck" style="--a:#d4af37;--s:rgba(212,175,55,.35);--g:#0b2a1c">
+ <div class="ring"></div><div class="in"><img class="ico" src="n0deck-mark.svg"><div class="lbl">N<b>0</b>DECK</div><div class="sub">PÓKER · BLACKJACK</div></div></div>
+<div class="c" id="n0shell" style="--a:#d96bff;--s:rgba(217,107,255,.35);--g:#1f0a29">
+ <div class="ring"></div><div class="in"><div class="term">&gt;_</div><div class="lbl">N<b>0</b>SHELL</div><div class="sub">SOBRE MÍ</div></div></div>
+</body></html>
