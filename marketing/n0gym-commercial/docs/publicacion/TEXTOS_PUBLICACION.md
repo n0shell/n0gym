@@ -32,6 +32,7 @@ N0GYM es una app de gimnasio rápida y sencilla para organizar tus rutinas, regi
 
 📱 Android (APK) · 🍏 iPhone (añádela a la pantalla de inicio desde Safari) · 💻 Navegador
 👉 https://n0gym.n0shell.es/
+🌐 Más proyectos: https://n0shell.es
 
 ⏱️ Capítulos
 0:00 El progreso no es casualidad
@@ -87,7 +88,7 @@ Android · iPhone · Web 👉 https://n0gym.n0shell.es/
 ¿Sigues apuntando los pesos en las notas del móvil? 📝❌
 Con N0GYM ves tu progreso, tu 1RM y tus récords en cada ejercicio 📈
 Sin cuentas · sin registros · funciona sin conexión 📵
-🔗 Link en mi perfil
+🔗 Link en mi perfil → n0gym
 
 #gym #gymtok #gimnasio #fitness #progreso #fuerza #musculacion #appgym #n0gym #fyp #parati
 ```
@@ -113,14 +114,14 @@ No entrenes a ciegas. Entrena con control. ⚡
 📵 Sin cuentas, sin registros y sin conexión
 
 Disponible en Android, iPhone y navegador.
-🔗 Enlace en la bio
+🔗 Enlace en la bio → n0shell.es → n0gym
 
 #gym #gimnasio #fitness #gymmotivation #entrenamiento #fuerza #powerlifting #musculacion #progreso #appfitness #n0gym
 ```
 
 **Stories:** sube el vídeo de 15 s y añade el sticker de **Enlace** con https://n0gym.n0shell.es/
 **Foto de perfil:** `02_IMAGENES/redes_sociales/logo_perfil_1080x1080.png`
-**Bio:** `💪 App de gimnasio · Sin cuentas · Offline · Android · iPhone · Web 👇 n0gym.n0shell.es`
+**Bio:** `👨‍💻 Apps y juegos sin rastreo · 💪 N0GYM 👇 n0shell.es`
 
 ---
 
