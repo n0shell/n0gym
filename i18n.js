@@ -9,7 +9,8 @@
  *
  * Los idiomas se cargan bajo demanda desde lang/<código>.js (cada archivo llama a
  * Forge.i18n.add('<código>', {...})). El idioma elegido se guarda en localStorage "n0gym.lang"
- * (entra en las copias de seguridad). Al cambiar de idioma se recarga la página.
+ * (entra en las copias de seguridad). Si no hay ninguno guardado se usa el del navegador
+ * (navigator.languages) y, si no está disponible, el inglés. Al cambiar de idioma se recarga.
  * Idiomas: EN (por defecto), ES, ZH, HI, FR, DE, PT, RU.
  *
  * Reglas para traducir: sin HTML, sin "<", "&" ni comillas dobles " en los textos
@@ -69,11 +70,27 @@
     return null;
   }
 
+  /* Idioma del navegador o del móvil, si es uno de los disponibles (p. ej. "es-ES" -> "es"). */
+  function fromBrowser() {
+    var list = [];
+    try {
+      list = (global.navigator.languages && global.navigator.languages.length)
+        ? global.navigator.languages
+        : [global.navigator.language || ''];
+    } catch (e) { /* sin información */ }
+    for (var i = 0; i < list.length; i++) {
+      var code = String(list[i] || '').toLowerCase().split(/[-_]/)[0];
+      if (find(code)) return code;
+    }
+    return DEFAULT_LANG;
+  }
+
+  /* Idioma elegido en Ajustes o, si nunca se eligió, el del navegador. */
   function saved() {
     try {
       var code = global.localStorage.getItem(PREF_KEY);
-      return code && find(code) ? code : DEFAULT_LANG;
-    } catch (e) { return DEFAULT_LANG; }
+      return code && find(code) ? code : fromBrowser();
+    } catch (e) { return fromBrowser(); }
   }
 
   function fill(text, params) {

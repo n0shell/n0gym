@@ -7,5 +7,11 @@
     "allowMixedContent": false,
     "captureInput": true,
     "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_n0gym",
+      "iconColor": "#c6f432"
+    }
   }
 }

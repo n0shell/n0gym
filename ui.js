@@ -74,8 +74,44 @@
     }).then(function (result) { return result === true; });
   }
 
+  /* Aviso fijo arriba con botones (versión nueva, etc.). Solo hay uno a la vez.
+   * actions: [{ label, primary?, href?, run? }]. Cualquier botón cierra el aviso. */
+  function notice(message, actions) {
+    var old = document.getElementById('notice');
+    if (old) old.remove();
+    var box = document.createElement('div');
+    box.id = 'notice';
+    box.className = 'notice';
+    box.setAttribute('role', 'status');
+    var text = document.createElement('p');
+    text.textContent = message;
+    box.appendChild(text);
+    var row = document.createElement('div');
+    row.className = 'notice-actions';
+    (actions || []).forEach(function (a) {
+      var el = document.createElement(a.href ? 'a' : 'button');
+      el.className = 'btn btn-sm' + (a.primary ? '' : ' btn-ghost');
+      el.textContent = a.label;
+      if (a.href) {
+        el.href = a.href;
+        el.target = '_blank';
+        el.rel = 'noopener noreferrer';
+      } else {
+        el.type = 'button';
+      }
+      el.addEventListener('click', function () {
+        box.remove();
+        if (a.run) a.run();
+      });
+      row.appendChild(el);
+    });
+    box.appendChild(row);
+    document.body.appendChild(box);
+  }
+
   Forge.ui = {
     esc: esc,
+    notice: notice,
     toast: toast,
     openDialog: openDialog,
     confirm: confirmDialog

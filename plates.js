@@ -1,10 +1,12 @@
 /* n0gym - plates.js
  * Calculadora de discos: algoritmo (puro) y configuración guardada en localStorage.
  *
- * Configuración (entra en las copias de seguridad): localStorage "n0gym.plates"
- *   { target, bar, plates: [{ w: kg, count: máx. por lado, on: activo }] }
+ * Configuración (entra en las copias de seguridad): localStorage "n0gym.plates" (kg) y
+ * "n0gym.plates.lb" (libras). Cada unidad tiene sus propios discos, porque los de libras no
+ * son una conversión de los de kg (45, 35, 25 lb...).
+ *   { target, bar, plates: [{ w: peso, count: máx. por lado, on: activo }] }
  *
- * Algoritmo: se trabaja en centésimas de kg (enteros, sin errores de coma flotante).
+ * Algoritmo: se trabaja en centésimas de la unidad (enteros, sin errores de coma flotante).
  * El peso por lado es (objetivo - barra) / 2, redondeado hacia abajo, y se resuelve con
  * programación dinámica (suma máxima alcanzable sin pasarse, usando cada disco como mucho
  * `count` veces). Entre las soluciones con la misma suma se prefiere la de menos discos.
@@ -15,13 +17,17 @@
 
   var Forge = (global.Forge = global.Forge || {});
 
-  var KEY = 'n0gym.plates';
-  var MAX_TARGET = 1000;
-  var MAX_BAR = 100;
   var MAX_PLATES = 12;
   var MAX_COUNT = 50;
-  var MAX_WEIGHT = 200;
-  var DEFAULT_WEIGHTS = [25, 20, 15, 10, 5, 2.5, 1.25, 0.5];
+
+  var UNITS = {
+    kg: { key: 'n0gym.plates', maxTarget: 1000, maxBar: 100, maxWeight: 200, target: 100, bar: 20,
+      bars: [10, 15, 20], weights: [25, 20, 15, 10, 5, 2.5, 1.25, 0.5] },
+    lb: { key: 'n0gym.plates.lb', maxTarget: 2200, maxBar: 220, maxWeight: 440, target: 225, bar: 45,
+      bars: [15, 35, 45], weights: [55, 45, 35, 25, 10, 5, 2.5] }
+  };
+
+  function spec(unit) { return UNITS[unit] || UNITS.kg; }
 
   function num(v) {
     if (v === null || v === undefined || v === '') return null;
@@ -33,11 +39,12 @@
     return Math.round(n * 100) / 100;
   }
 
-  function defaults() {
+  function defaults(unit) {
+    var u = spec(unit);
     return {
-      target: 100,
-      bar: 20,
-      plates: DEFAULT_WEIGHTS.map(function (w) { return { w: w, count: 10, on: true }; })
+      target: u.target,
+      bar: u.bar,
+      plates: u.weights.map(function (w) { return { w: w, count: 10, on: true }; })
     };
   }
 
@@ -48,13 +55,14 @@
    *  'below-bar'-> el objetivo es menor que la barra
    *  'exact'    -> el objetivo se alcanza exactamente
    *  'closest'  -> no se alcanza; se da el peso más cercano sin pasarse (diff > 0)
-   * Los pesos se devuelven en kg. */
-  function solve(target, bar, plates) {
+   * Los pesos se devuelven en la misma unidad que se reciben. */
+  function solve(target, bar, plates, unit) {
+    var u = spec(unit);
     target = num(target);
     bar = num(bar);
     if (target === null || target < 0) return { status: 'invalid', reason: 'target' };
-    if (bar === null || bar < 0 || bar > MAX_BAR) return { status: 'invalid', reason: 'bar' };
-    if (target > MAX_TARGET) return { status: 'invalid', reason: 'max' };
+    if (bar === null || bar < 0 || bar > u.maxBar) return { status: 'invalid', reason: 'bar' };
+    if (target > u.maxTarget) return { status: 'invalid', reason: 'max' };
 
     var targetC = Math.round(target * 100);
     var barC = Math.round(bar * 100);
@@ -149,10 +157,16 @@
     { w: 2.5, bg: '#27272a', fg: '#f4f4f5', edge: '#a1a1aa' }   // negro
   ];
   var NEUTRAL = { bg: '#94a3b8', fg: '#0f172a', edge: '#e2e8f0' };
+  /* Discos de libras con el color de su equivalente en kg más habitual. */
+  var LB_AS_KG = { 55: 25, 45: 20, 35: 15, 25: 10, 10: 5, 5: 2.5 };
 
-  function color(weight) {
+  function color(weight, unit) {
     var w = num(weight);
     if (w === null) return NEUTRAL;
+    if (unit === 'lb') {
+      w = LB_AS_KG[w];
+      if (w === undefined) return NEUTRAL;
+    }
     for (var i = 0; i < COLORS.length; i++) {
       if (Math.abs(COLORS[i].w - w) < 0.001) return COLORS[i];
     }
@@ -161,17 +175,18 @@
 
   /* Tamaño en el dibujo: los discos de competición (>= 2,5 kg) tienen el mismo diámetro y
    * cambia su grosor; los pequeños son más bajos. */
-  function dims(weight) {
+  function dims(weight, unit) {
     var w = num(weight) || 0;
+    if (unit === 'lb') w = w * 0.45359237 + 0.01;
     var width = w >= 25 ? 38 : w >= 20 ? 34 : w >= 15 ? 30 : w >= 10 ? 26 : w >= 5 ? 22 : w >= 2.5 ? 18 : 14;
     return { w: width, h: w >= 2.5 ? 88 : 56 };
   }
 
   /* ---------- configuración ---------- */
 
-  function cleanPlate(p) {
+  function cleanPlate(p, maxWeight) {
     var w = num(p && p.w);
-    if (w === null || w <= 0 || w > MAX_WEIGHT || Math.round(w * 100) < 1) return null;
+    if (w === null || w <= 0 || w > maxWeight || Math.round(w * 100) < 1) return null;
     var count = num(p.count);
     return {
       w: round2(w),
@@ -180,31 +195,32 @@
     };
   }
 
-  function load() {
-    var cfg = defaults();
+  function load(unit) {
+    var u = spec(unit);
+    var cfg = defaults(unit);
     try {
-      var raw = JSON.parse(global.localStorage.getItem(KEY) || 'null');
+      var raw = JSON.parse(global.localStorage.getItem(u.key) || 'null');
       if (raw && typeof raw === 'object') {
         var target = num(raw.target);
         var bar = num(raw.bar);
-        if (target !== null && target >= 0 && target <= MAX_TARGET) cfg.target = target;
-        if (bar !== null && bar >= 0 && bar <= MAX_BAR) cfg.bar = bar;
+        if (target !== null && target >= 0 && target <= u.maxTarget) cfg.target = target;
+        if (bar !== null && bar >= 0 && bar <= u.maxBar) cfg.bar = bar;
         if (Array.isArray(raw.plates)) {
-          cfg.plates = raw.plates.map(cleanPlate).filter(Boolean).slice(0, MAX_PLATES);
+          cfg.plates = raw.plates.map(function (p) { return cleanPlate(p, u.maxWeight); }).filter(Boolean).slice(0, MAX_PLATES);
         }
       }
     } catch (e) { /* configuración ilegible: valores por defecto */ }
     return cfg;
   }
 
-  function save(cfg) {
+  function save(cfg, unit) {
     try {
-      global.localStorage.setItem(KEY, JSON.stringify({ target: cfg.target, bar: cfg.bar, plates: cfg.plates }));
+      global.localStorage.setItem(spec(unit).key, JSON.stringify({ target: cfg.target, bar: cfg.bar, plates: cfg.plates }));
     } catch (e) { /* no es crítico */ }
   }
 
   Forge.plates = {
-    MAX_TARGET: MAX_TARGET,
+    spec: spec,
     MAX_PLATES: MAX_PLATES,
     MAX_COUNT: MAX_COUNT,
     defaults: defaults,
