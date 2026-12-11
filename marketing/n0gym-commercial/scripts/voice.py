@@ -15,13 +15,21 @@ LINES = {
     "v09": "Android, iPhone y navegador.",
     "v10": "n0gym.",
     "v11": "No entrenes a ciegas. Entrena con control.",
+    # New Year 2027 reels
+    "n01": "Año nuevo. Nuevos objetivos.",
+    "n02": "Este año, mide cada sesión.",
+    "n03": "Este año, entrena con control.",
 }
+import sys
+ONLY = sys.argv[1:]  # optional: generate only these keys (keeps existing clips untouched)
 # "n0gym" is pronounced "nogym" ("no-yim") by spelling it for the synthesizer only; on screen it is always N0GYM.
 SPOKEN = {k: v.replace("n0gym", "Nou yim") for k, v in LINES.items()}
 
 async def main():
-    durs = {}
+    p = OUT / 'durations.json'
+    durs = json.loads(p.read_text()) if p.exists() else {}
     for k, text in SPOKEN.items():
+        if ONLY and k not in ONLY: continue
         mp3 = OUT / f"{k}.mp3"
         await edge_tts.Communicate(text, "es-ES-AlvaroNeural", rate="-10%", pitch="-8Hz").save(str(mp3))
         wav = OUT / f"{k}.wav"
