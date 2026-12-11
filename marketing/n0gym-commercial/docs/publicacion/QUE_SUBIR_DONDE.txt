@@ -2,9 +2,9 @@
   N0GYM · QUÉ SUBIR, DÓNDE Y QUÉ ESCRIBIR (copiar y pegar)
 =====================================================================
 Todos los archivos están dentro del .zip:
-  Vídeos   -> 01_VIDEOS/
-  Imágenes -> 02_IMAGENES/
-  Subtítulos -> 07_PUBLICACION/subtitulos/
+  Vídeos   → 01_VIDEOS/
+  Imágenes → 02_IMAGENES/
+  Subtítulos → 07_PUBLICACION/subtitulos/
 
 ANTES DE EMPEZAR: pon esto en la BIO de TikTok, Instagram y YouTube:
 ---------------------------------------------------------------------
@@ -20,7 +20,7 @@ https://n0gym.n0shell.es/
 VÍDEO:      01_VIDEOS/1_Anuncio_principal_60s_16x9.mp4
 MINIATURA:  02_IMAGENES/miniaturas/miniatura_youtube_1280x720.jpg
 SUBTÍTULOS: 07_PUBLICACION/subtitulos/anuncio_principal_60s.srt
-            (YouTube Studio > Subtítulos > Añadir > Subir archivo > "Con tiempos")
+            (YouTube Studio → Subtítulos → Añadir → Subir archivo → "Con tiempos")
 OPCIONES:   Categoría: Ciencia y tecnología · Idioma: Español (España)
             Audiencia: "No, no es contenido creado para niños"
 
@@ -43,7 +43,7 @@ N0GYM es una app de gimnasio rápida y sencilla para organizar tus rutinas, regi
 ✅ Tus datos se guardan en tu dispositivo
 ✅ Sin cuentas. Sin registros. Funciona sin conexión.
 
-📱 Android (APK) · 🍏 iPhone (desde Safari: Compartir > Añadir a pantalla de inicio) · 💻 Navegador
+📱 Android (APK) · 🍏 iPhone (desde Safari: Compartir → Añadir a pantalla de inicio) · 💻 Navegador
 👉 https://n0gym.n0shell.es/
 
 ⏱️ Capítulos
@@ -121,7 +121,7 @@ Android, iPhone y web 🔗 Link en mi perfil
 #####################################################################
 VÍDEO:   01_VIDEOS/2_Anuncio_vertical_60s_9x16.mp4
 PORTADA: 02_IMAGENES/redes_sociales/portada_story_reels_1080x1920.png
-         (en "Editar portada" > "Añadir desde el carrete")
+         (en "Editar portada" → "Añadir desde el carrete")
 EXTRA:   activa "Compartir también en el feed".
 
 TEXTO DEL POST:
