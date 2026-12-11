@@ -2,3 +2,4 @@ node_modules/
 renders/_*
 renders/log-*.txt
 renders/stills/
+renders/*.zip
