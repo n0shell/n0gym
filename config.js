@@ -1,5 +1,12 @@
 /* n0gym - config.js
  * Datos fijos de la aplicación: versión, comunidad y patrocinio. Cámbialos aquí, en un solo sitio.
+ *
+ * `version` es la ÚNICA fuente de la versión:
+ *   - la web la muestra en Ajustes y la guarda en las copias de seguridad;
+ *   - sw.js la usa como nombre de su caché (importScripts), así que cambiarla publica una versión nueva;
+ *   - el APK la lee al compilar (android-app/android/app/build.gradle) para versionName y versionCode;
+ *   - el aviso de APK nuevo la compara con el tag de la última release de GitHub,
+ *     así que el tag de cada release debe ser exactamente esta versión (p. ej. "2.2").
  */
 (function (global) {
   'use strict';
@@ -7,8 +14,8 @@
   var Forge = (global.Forge = global.Forge || {});
 
   Forge.config = {
-    version: '2.1',
+    version: '2.2',
     discord: 'https://discord.gg/rECDwZdgbp',
     sponsor: 'https://github.com/sponsors/n0shell'
   };
-})(window);
+})(typeof window !== 'undefined' ? window : self);

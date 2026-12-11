@@ -81,7 +81,7 @@ a { color: inherit; }
 .brand { font-size: 1.8rem; font-weight: 800; letter-spacing: 0.02em; color: var(--accent); }
 
 .section-head { display: flex; align-items: baseline; justify-content: space-between; margin: 24px 0 12px; }
-.link { color: var(--accent); text-decoration: none; font-weight: 600; padding: 8px 0; }
+.link { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); text-decoration: none; font-weight: 600; padding: 0 2px; }
 .day { margin: 24px 0 10px; font-size: 1rem; color: var(--muted); font-weight: 600; }
 
 .muted { color: var(--muted); }
@@ -186,7 +186,7 @@ a { color: inherit; }
   cursor: pointer;
 }
 .btn:active { filter: brightness(0.9); }
-.btn-sm { min-height: 40px; padding: 0 14px; font-size: 0.92rem; }
+.btn-sm { min-height: 44px; padding: 0 14px; font-size: 0.92rem; }
 .btn-ghost { background: var(--surface-2); color: var(--text); font-weight: 600; border: 1px solid var(--line); }
 .btn-danger { background: var(--danger); color: #2b0600; }
 .btn-quiet { background: transparent; color: var(--muted); font-weight: 600; }
@@ -212,7 +212,7 @@ a { color: inherit; }
 }
 .icon-btn:active { background: var(--surface-2); }
 .icon-btn:disabled { color: var(--line); cursor: default; }
-.icon-btn.small { width: 36px; height: 44px; color: var(--muted); }
+.icon-btn.small { width: 44px; height: 44px; color: var(--muted); }
 
 /* ---------- formularios ---------- */
 
@@ -254,7 +254,7 @@ input:focus, textarea:focus { outline: none; border-color: var(--accent); box-sh
 
 .set {
   display: grid;
-  grid-template-columns: 28px 1fr 1fr 52px 36px;
+  grid-template-columns: 28px 1fr 1fr 52px 44px;
   gap: 8px;
   align-items: center;
   margin-bottom: 8px;
@@ -424,8 +424,11 @@ dialog.dlg::backdrop { background: rgba(0, 0, 0, 0.72); }
   left: max(12px, env(safe-area-inset-left), calc(50% - 308px));
   bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 12px);
 }
-/* en el entrenamiento, por encima de la barra Cancelar / Finalizar */
-body.on-workout .rt { bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 80px); }
+/* en el entrenamiento se encaja dentro de la barra Cancelar / Terminar (no la tapa nunca) */
+.sticky-workout { flex-wrap: wrap; }
+.rt-dock { flex: 0 0 100%; display: flex; justify-content: center; }
+.rt-dock:empty { display: none; }
+.rt.rt-docked { position: relative; left: auto; bottom: auto; top: auto; z-index: 1; }
 
 .rt-bar {
   user-select: none;
@@ -517,7 +520,7 @@ body.on-workout .rt { bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 
 
 .plate-row {
   display: grid;
-  grid-template-columns: 52px 1fr 1fr 36px;
+  grid-template-columns: 52px 1fr 1fr 44px;
   gap: 8px;
   align-items: center;
   margin-bottom: 8px;
@@ -765,3 +768,43 @@ select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px
   text-transform: uppercase;
   vertical-align: 2px;
 }
+
+/* ---------- v2.2: medidas, unidades, avisos y récords ---------- */
+
+.grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 12px; }
+.grid2 .field { margin-bottom: 0; }
+
+.kpis-4 { grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 900px) { .kpis-4 { grid-template-columns: repeat(4, 1fr); } }
+.kpi-note { margin: 0 0 12px; }
+
+.seg-sm a { padding: 8px 6px; font-size: 0.9rem; min-height: 40px; display: flex; align-items: center; justify-content: center; }
+.seg-wrap { flex-wrap: wrap; }
+.seg-wrap a { flex: 1 0 auto; }
+
+.badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.badges .badge-pr { margin-left: 0; vertical-align: baseline; }
+/* en el entrenamiento los avisos van más arriba para no tapar el temporizador */
+body.on-workout #toast { bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 160px); }
+
+.switch { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; }
+.switch input { width: 22px; height: 22px; min-height: 0; margin: 0; flex-shrink: 0; accent-color: var(--accent); }
+.switch + .muted { margin-top: 4px; }
+
+.notice {
+  position: fixed;
+  z-index: 50;
+  left: 50%;
+  top: max(12px, env(safe-area-inset-top));
+  transform: translateX(-50%);
+  width: min(92vw, 460px);
+  padding: 14px 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
+}
+.notice p { font-weight: 600; }
+.notice-actions { display: flex; gap: 8px; margin-top: 10px; }
+.notice-actions .btn { flex: 1; }
+@media (min-width: 900px) { .notice { left: calc(50% + var(--side-w) / 2); } }

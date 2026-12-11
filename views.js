@@ -90,6 +90,30 @@
     }).join('') + '</div>';
   }
 
+  /* Peso en la unidad elegida con la unidad en pequeño (para cifras grandes). */
+  function weightStat(kg) {
+    return esc(L.fmtNum(L.toUnit(kg))) + '<small> ' + esc(L.weightLabel()) + '</small>';
+  }
+
+  function recordLabel(type) {
+    return type === 'weight' ? t('Weight record')
+      : type === 'e1rm' ? t('1RM record')
+      : type === 'volume' ? t('Volume record')
+      : t('Reps record');
+  }
+
+  function recordBadges(types) {
+    if (!types || !types.length) return '';
+    return '<div class="badges">' + types.map(function (type) { return '<span class="badge-pr">' + esc(recordLabel(type)) + '</span>'; }).join('') + '</div>';
+  }
+
+  function historyTabs(active) {
+    return '<nav class="seg" aria-label="' + esc(t('Section')) + '">' +
+      '<a href="#/history"' + (active === 'history' ? ' aria-current="page"' : '') + '>' + esc(t('Workouts')) + '</a>' +
+      '<a href="#/body"' + (active === 'body' ? ' aria-current="page"' : '') + '>' + esc(t('Body')) + '</a>' +
+      '</nav>';
+  }
+
   function setsList(sets) {
     return '<ol class="sets">' + sets.map(function (s) { return '<li>' + esc(L.fmtSet(s)) + '</li>'; }).join('') + '</ol>';
   }
@@ -129,7 +153,7 @@
       '<div class="kpis">' +
       stat(s.streak, t('week streak')) +
       stat(s.month, t('sessions this month')) +
-      stat(L.fmtNum(s.weekVolume) + '<small> kg</small>', t('volume this week'), true) +
+      stat(weightStat(s.weekVolume), t('volume this week'), true) +
       '</div>';
 
     html += '<div class="home-cols"><section><div class="section-head"><h2>' + esc(t('Your routines')) + '</h2><a class="link" href="#/routines">' + esc(t('Manage')) + '</a></div>';
@@ -219,7 +243,7 @@
         '<div class="grid3">' +
         '<label class="field"><span>' + esc(t('Sets')) + '</span><input type="number" inputmode="numeric" min="1" max="20" step="1" data-field="item-sets"' + idx + ' value="' + val(it.sets) + '"></label>' +
         '<label class="field"><span>' + esc(t('Reps')) + '</span><input type="number" inputmode="numeric" min="1" max="999" step="1" data-field="item-reps"' + idx + ' value="' + val(it.reps) + '"></label>' +
-        '<label class="field"><span>' + esc(t('Weight (kg)')) + '</span><input type="number" inputmode="decimal" min="0" step="any" data-field="item-weight"' + idx + ' value="' + val(it.weight) + '" placeholder="' + esc(t('Optional')) + '"></label>' +
+        '<label class="field"><span>' + esc(t('Weight ({unit})', { unit: L.weightLabel() })) + '</span><input type="number" inputmode="decimal" min="0" step="any" data-field="item-weight"' + idx + ' value="' + val(L.inputWeight(it.weight)) + '" placeholder="' + esc(t('Optional')) + '"></label>' +
         '</div></article>'
       );
     }).join('');
@@ -329,6 +353,19 @@
     );
   }
 
+  var CHART_METRICS = ['weight', 'e1rm', 'volume', 'reps'];
+
+  function metricLabel(metric) {
+    return metric === 'weight' ? t('Max weight per session')
+      : metric === 'e1rm' ? t('Estimated 1RM per session')
+      : metric === 'volume' ? t('Volume per session')
+      : t('Max reps per session');
+  }
+
+  function metricTab(metric) {
+    return metric === 'weight' ? t('Weight') : metric === 'e1rm' ? t('1RM') : metric === 'volume' ? t('Volume') : t('Reps');
+  }
+
   function exerciseHistory(d) {
     var name = d.exercise ? d.exercise.name : d.entries.length ? d.entries[0].name : t('Exercise');
     var html = top(name, '#/exercises');
@@ -338,54 +375,72 @@
       return html + empty(t('No records'), t('When you complete sets of this exercise, you will see your progress here.'));
     }
     var p = L.exerciseProgress(d.entries);
-    if (p.best) {
-      html +=
-        '<div class="kpis">' +
-        stat(L.fmtNum(p.best) + '<small> kg</small>', t('best weight'), true) +
-        stat(L.fmtNum(p.e1rm) + '<small> kg</small>', t('estimated 1RM'), true) +
-        stat(d.entries.length, t('sessions')) +
-        '</div>';
+    var b = p.best;
+    html += '<div class="kpis kpis-4">' +
+      (b.weight ? stat(weightStat(b.weight), t('best weight'), true) : '') +
+      (b.e1rm ? stat(weightStat(b.e1rm), t('estimated 1RM'), true) : '') +
+      (b.volume ? stat(weightStat(b.volume), t('best session volume'), true) : '') +
+      (b.reps ? stat(b.reps, t('most reps in a set')) : '') +
+      '</div>' +
+      '<p class="muted small kpi-note">' + esc(t('{n} workouts', { n: d.entries.length })) + '</p>';
+
+    /* gráfica: solo de las medidas que tienen al menos 2 sesiones con datos */
+    var usable = CHART_METRICS.filter(function (m) {
+      return p.points.filter(function (pt) { return pt[m] > 0; }).length >= 2;
+    });
+    if (usable.length) {
+      var metric = usable.indexOf(d.metric) !== -1 ? d.metric : usable[0];
+      var id = encodeURIComponent(d.exerciseId);
+      if (usable.length > 1) {
+        html += '<nav class="seg seg-sm" aria-label="' + esc(t('Chart')) + '">' + usable.map(function (m) {
+          return '<a href="#/exercise/' + esc(id) + '/' + m + '"' + (m === metric ? ' aria-current="page"' : '') + '>' + esc(metricTab(m)) + '</a>';
+        }).join('') + '</nav>';
+      }
+      var pts = p.points.filter(function (pt) { return pt[metric] > 0; }).map(function (pt) {
+        return { ts: pt.ts, v: metric === 'reps' ? pt.reps : L.toUnit(pt[metric]) };
+      });
+      html += lineChart(pts, metricLabel(metric), metric === 'reps' ? '' : L.weightLabel());
     }
-    if (p.points.length >= 2) html += progressChart(p.points);
+
     return html + d.entries.map(function (entry) {
-      var pr = p.prs[entry.session.id] && p.points.length > 1;
       return (
         '<a class="card card-link" href="#/history/' + esc(entry.session.id) + '">' +
-        '<div class="row-between"><h3>' + esc(L.fmtDay(entry.session.finishedAt)) +
-        (pr ? ' <span class="badge-pr">' + esc(t('Record')) + '</span>' : '') + '</h3>' +
+        '<div class="row-between"><h3>' + esc(L.fmtDay(entry.session.finishedAt)) + '</h3>' +
         '<span class="muted small">' + esc(L.sessionName(entry.session)) + '</span></div>' +
+        recordBadges(p.prs[entry.session.id]) +
         setsList(entry.sets) + '</a>'
       );
     }).join('');
   }
 
-  /* Gráfica SVG del peso máximo por sesión (puntos en orden cronológico). */
-  function progressChart(points) {
+  /* Gráfica SVG de línea. points: [{ ts, v }] en orden cronológico; suffix: unidad o ''. */
+  function lineChart(points, label, suffix) {
     var W = 600, H = 180, PX = 8, PT = 16, PB = 22;
-    var vals = points.map(function (pt) { return pt.max; });
+    var vals = points.map(function (pt) { return pt.v; });
     var lo = Math.min.apply(null, vals);
     var hi = Math.max.apply(null, vals);
-    var pad = Math.max((hi - lo) * 0.15, 2.5);
+    var pad = Math.max((hi - lo) * 0.15, hi * 0.02, 0.5);
     lo = Math.max(0, lo - pad);
     hi = hi + pad;
     var n = points.length;
     function x(i) { return PX + (i * (W - 2 * PX)) / (n - 1); }
     function y(v) { return PT + (1 - (v - lo) / (hi - lo)) * (H - PT - PB); }
-    var line = points.map(function (pt, i) { return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(pt.max).toFixed(1); }).join(' ');
+    var line = points.map(function (pt, i) { return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(pt.v).toFixed(1); }).join(' ');
     var area = line + ' L' + x(n - 1).toFixed(1) + ' ' + (H - PB) + ' L' + x(0).toFixed(1) + ' ' + (H - PB) + ' Z';
+    var first = points[0];
     var last = points[n - 1];
-    var label = t('Max weight per session');
+    var unit = suffix ? ' ' + suffix : '';
     return (
       '<figure class="chart"><figcaption class="chart-head"><span>' + esc(label) + '</span>' +
-      '<span class="muted small">' + esc(L.fmtShortDate(points[0].ts)) + ' – ' + esc(L.fmtShortDate(last.ts)) + '</span></figcaption>' +
+      '<span class="muted small">' + esc(L.fmtShortDate(first.ts)) + ' – ' + esc(L.fmtShortDate(last.ts)) + '</span></figcaption>' +
       '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="' +
-      esc(label + ': ' + L.fmtNum(points[0].max) + ' → ' + L.fmtNum(last.max) + ' kg') + '">' +
+      esc(label + ': ' + L.fmtNum(first.v) + ' → ' + L.fmtNum(last.v) + unit) + '">' +
       '<defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>' +
       '<line x1="0" x2="' + W + '" y1="' + (H - PB) + '" y2="' + (H - PB) + '" class="chart-axis"/>' +
       '<path d="' + area + '" fill="url(#cg)"/>' +
       '<path d="' + line + '" class="chart-line" vector-effect="non-scaling-stroke"/>' +
       '</svg>' +
-      '<div class="chart-foot"><span>' + esc(L.fmtNum(points[0].max)) + ' kg</span><strong>' + esc(L.fmtNum(last.max)) + ' kg</strong></div>' +
+      '<div class="chart-foot"><span>' + esc(L.fmtNum(first.v) + unit) + '</span><strong>' + esc(L.fmtNum(last.v) + unit) + '</strong></div>' +
       '</figure>'
     );
   }
@@ -399,8 +454,8 @@
     return (
       '<div class="set' + (set.done ? ' done' : '') + '">' +
       '<span class="set-n">' + (si + 1) + '</span>' +
-      '<input type="number" inputmode="decimal" min="0" step="any" placeholder="kg" data-field="set-weight"' + where +
-      ' value="' + val(set.weight) + '" aria-label="' + esc(t('Weight in kg, {label}', { label: rawLabel })) + '">' +
+      '<input type="number" inputmode="decimal" min="0" step="any" placeholder="' + esc(L.weightLabel()) + '" data-field="set-weight"' + where +
+      ' value="' + val(L.inputWeight(set.weight)) + '" aria-label="' + esc(t('Weight in {unit}, {label}', { unit: L.weightLabel(), label: rawLabel })) + '">' +
       '<input type="number" inputmode="numeric" min="0" step="1" placeholder="' + esc(t('reps')) + '" data-field="set-reps"' + where +
       ' value="' + val(set.reps) + '" aria-label="' + esc(t('Repetitions, {label}', { label: rawLabel })) + '">' +
       '<button type="button" class="check" data-action="toggle-set"' + where + ' aria-pressed="' + (set.done ? 'true' : 'false') +
@@ -435,7 +490,7 @@
         (ex.notes ? '<p class="note">' + esc(ex.notes) + '</p>' : '') +
         photoStrip(ex.exerciseId, ex.name, d.imgs[ex.exerciseId]) +
         '<p class="prev">' + esc(prevText) + '</p>' +
-        '<div class="set set-head" aria-hidden="true"><span>' + esc(t('Set')) + '</span><span>' + esc(t('Kg')) + '</span><span>' + esc(t('Reps')) + '</span><span></span><span></span></div>' +
+        '<div class="set set-head" aria-hidden="true"><span>' + esc(t('Set')) + '</span><span>' + esc(L.weightLabel()) + '</span><span>' + esc(t('Reps')) + '</span><span></span><span></span></div>' +
         ex.sets.map(function (set, si) { return setRow(ex, ei, set, si); }).join('') +
         '<button type="button" class="btn btn-ghost block" data-action="add-set" data-ei="' + ei + '">' + esc(t('Add set')) + '</button>' +
         '</section>'
@@ -446,7 +501,8 @@
       '<button type="button" class="btn btn-ghost block" data-action="add-session-exercise">' + esc(t('Add exercise')) + '</button>' +
       '<label class="field" for="s-note"><span>' + esc(t('Session notes')) + '</span>' +
       '<textarea id="s-note" rows="3" maxlength="1000" data-field="session-note">' + val(s.note) + '</textarea></label>' +
-      '<div class="sticky-actions">' +
+      '<div class="sticky-actions sticky-workout">' +
+      '<div id="rt-dock" class="rt-dock"></div>' +
       '<button type="button" class="btn btn-ghost danger-text" data-action="cancel-session">' + esc(t('Cancel')) + '</button>' +
       '<button type="button" class="btn grow" data-action="finish-session">' + esc(t('Finish')) + '</button></div>';
     return html;
@@ -463,7 +519,7 @@
   /* ---------- historial ---------- */
 
   function history(d) {
-    var html = top(t('History'));
+    var html = top(t('History')) + historyTabs('history');
     if (!d.sessions.length) {
       return html + empty(t('There are no workouts yet'), t('Finish a session and it will be saved here.'));
     }
@@ -483,18 +539,19 @@
     }).join('');
   }
 
-  function sessionDetail(s) {
+  function sessionDetail(s, records) {
+    records = records || {};
     var st = L.sessionStats(s);
     var html = top(L.sessionName(s), '#/history');
     html += '<p class="muted">' + esc(t('{date}, from {start} to {end}', { date: L.fmtDay(s.finishedAt), start: L.fmtTime(s.startedAt), end: L.fmtTime(s.finishedAt) })) + '</p>';
     html +=
       '<div class="stats">' +
       '<div><strong>' + st.sets + '</strong><span>' + esc(t('sets')) + '</span></div>' +
-      '<div><strong>' + esc(st.volume.toLocaleString(Forge.i18n.locale())) + '</strong><span>' + esc(t('kg of volume')) + '</span></div>' +
+      '<div><strong>' + esc(L.fmtNum(Math.round(L.toUnit(st.volume)))) + '</strong><span>' + esc(t('{unit} of volume', { unit: L.weightLabel() })) + '</span></div>' +
       '<div><strong>' + esc(L.fmtDuration(st.durationMs)) + '</strong><span>' + esc(t('duration')) + '</span></div></div>';
     html += s.exercises.map(function (ex) {
       return (
-        '<section class="card"><h3><a href="#/exercise/' + esc(ex.exerciseId) + '">' + esc(ex.name) + '</a></h3>' +
+        '<section class="card"><h3><a href="#/exercise/' + esc(ex.exerciseId) + '">' + esc(ex.name) + '</a></h3>' + recordBadges(records[ex.exerciseId]) +
         (ex.notes ? '<p class="note">' + esc(ex.notes) + '</p>' : '') +
         setsList(ex.sets) + '</section>'
       );
@@ -506,6 +563,113 @@
     return html;
   }
 
+  /* ---------- peso corporal y medidas ---------- */
+
+  function bodyFieldLabel(field) {
+    return field === 'weight' ? t('Body weight')
+      : field === 'fat' ? t('Body fat')
+      : field === 'waist' ? t('Waist')
+      : field === 'chest' ? t('Chest')
+      : field === 'arms' ? t('Arms')
+      : field === 'thighs' ? t('Thighs')
+      : t('Hips');
+  }
+
+  function bodyUnit(field) {
+    return field === 'weight' ? L.weightLabel() : field === 'fat' ? '%' : L.lengthLabel();
+  }
+
+  /* Valor guardado (kg, % o cm) -> número en la unidad que se muestra. */
+  function bodyValue(field, v) {
+    if (v === null || v === undefined) return null;
+    return field === 'weight' ? L.toUnit(v) : field === 'fat' ? v : L.toLength(v);
+  }
+
+  function fmtBody(field, v) {
+    return L.fmtNum(bodyValue(field, v)) + ' ' + bodyUnit(field);
+  }
+
+  function fmtDiff(field, diff) {
+    var v = bodyValue(field, diff);
+    if (v === null || Math.abs(v) < 0.005) return t('no change');
+    return (v > 0 ? '+' : '−') + L.fmtNum(Math.abs(v)) + ' ' + bodyUnit(field);
+  }
+
+  function body(d) {
+    var add = '<button type="button" class="btn btn-sm" data-action="new-body">' + esc(t('Add entry')) + '</button>';
+    var html = top(t('History'), null, add) + historyTabs('body');
+    if (!d.entries.length) {
+      return html + empty(
+        t('No body entries yet'),
+        t('Log your body weight and measurements to see how they change over time.'),
+        '<button type="button" class="btn" data-action="new-body">' + esc(t('Add entry')) + '</button>'
+      );
+    }
+
+    var latest = L.bodyLatest(d.entries);
+    var fields = L.BODY_FIELDS.filter(function (f) { return latest[f]; });
+    html += '<section class="card"><h3>' + esc(t('Latest values')) + '</h3><dl class="kv">' + fields.map(function (f) {
+      var x = latest[f];
+      return '<div><dt>' + esc(bodyFieldLabel(f)) + '</dt><dd>' + esc(fmtBody(f, x.value)) +
+        (x.diff !== null ? ' <span class="muted small">(' + esc(fmtDiff(f, x.diff)) + ')</span>' : '') + '</dd></div>';
+    }).join('') + '</dl></section>';
+
+    var usable = L.BODY_FIELDS.filter(function (f) {
+      return d.entries.filter(function (e) { return e[f] !== null && e[f] !== undefined; }).length >= 2;
+    });
+    if (usable.length) {
+      var metric = usable.indexOf(d.metric) !== -1 ? d.metric : usable[0];
+      if (usable.length > 1) {
+        html += '<nav class="seg seg-sm seg-wrap" aria-label="' + esc(t('Chart')) + '">' + usable.map(function (f) {
+          return '<a href="#/body/' + f + '"' + (f === metric ? ' aria-current="page"' : '') + '>' + esc(bodyFieldLabel(f)) + '</a>';
+        }).join('') + '</nav>';
+      }
+      var pts = d.entries.slice().reverse().filter(function (e) { return e[metric] !== null && e[metric] !== undefined; })
+        .map(function (e) { return { ts: e.date, v: bodyValue(metric, e[metric]) }; });
+      html += lineChart(pts, bodyFieldLabel(metric), bodyUnit(metric));
+    }
+
+    return html + d.entries.map(function (e) {
+      var parts = L.BODY_FIELDS.filter(function (f) { return e[f] !== null && e[f] !== undefined; }).map(function (f) {
+        return bodyFieldLabel(f) + ': ' + fmtBody(f, e[f]);
+      });
+      return (
+        '<article class="card"><h3>' + esc(L.fmtDay(e.date)) + '</h3>' +
+        (parts.length ? '<p class="muted">' + esc(parts.join(' · ')) + '</p>' : '') +
+        (e.note ? '<p class="note">' + esc(e.note) + '</p>' : '') +
+        '<div class="row mt"><button type="button" class="btn btn-ghost grow" data-action="edit-body" data-id="' + esc(e.id) + '">' + esc(t('Edit')) + '</button>' +
+        '<button type="button" class="btn btn-ghost grow danger-text" data-action="delete-body" data-id="' + esc(e.id) + '">' + esc(t('Delete')) + '</button></div>' +
+        '</article>'
+      );
+    }).join('');
+  }
+
+  function bodyForm(e) {
+    function input(field) {
+      var v = e ? e[field] : null;
+      var shown = v === null || v === undefined ? null
+        : field === 'weight' ? L.inputWeight(v) : field === 'fat' ? v : L.inputLength(v);
+      return '<label class="field"><span>' + esc(bodyFieldLabel(field)) + ' (' + esc(bodyUnit(field)) + ')</span>' +
+        '<input type="number" inputmode="decimal" min="0" step="any" data-body="' + field + '" value="' + val(shown) + '"></label>';
+    }
+    return (
+      '<form class="dlg-body" id="body-form" novalidate>' +
+      '<h2>' + esc(e ? t('Edit entry') : t('New entry')) + '</h2>' +
+      '<label class="field" for="body-date"><span>' + esc(t('Date')) + '</span>' +
+      '<input id="body-date" type="date" value="' + esc(L.dateInput(e ? e.date : Date.now())) + '"></label>' +
+      '<div class="grid2">' + input('weight') + input('fat') + '</div>' +
+      '<p class="muted small">' + esc(t('Measurements (optional)')) + '</p>' +
+      '<div class="grid2">' + ['waist', 'chest', 'arms', 'thighs', 'hips'].map(input).join('') + '</div>' +
+      '<label class="field" for="body-note"><span>' + esc(t('Notes')) + '</span>' +
+      '<textarea id="body-note" rows="2" maxlength="500">' + val(e && e.note) + '</textarea></label>' +
+      '<p class="form-error" id="body-error" role="alert" hidden></p>' +
+      '<div class="dlg-actions">' +
+      '<button type="button" class="btn btn-ghost" data-close="no">' + esc(t('Cancel')) + '</button>' +
+      '<button type="submit" class="btn">' + esc(t('Save')) + '</button></div>' +
+      '</form>'
+    );
+  }
+
   /* ---------- ajustes ---------- */
 
   function settings(d) {
@@ -515,20 +679,31 @@
       '<label class="field" for="lang-select"><span>' + esc(t('Choose the language of the app.')) + '</span>' +
       '<select id="lang-select">' + Forge.i18n.LANGS.map(function (l) {
         return '<option value="' + esc(l.code) + '"' + (l.code === Forge.i18n.lang() ? ' selected' : '') + '>' + esc(l.name) + '</option>';
-      }).join('') + '</select></label></section>' +
+      }).join('') +       '</select></label></section>' +
+      '<section class="card"><h3>' + esc(t('Units')) + '</h3>' +
+      '<label class="field" for="unit-select"><span>' + esc(t('Weights and body measurements.')) + '</span>' +
+      '<select id="unit-select">' +
+      '<option value="kg"' + (L.unit() === 'kg' ? ' selected' : '') + '>' + esc(t('Kilograms and centimetres (kg, cm)')) + '</option>' +
+      '<option value="lb"' + (L.unit() === 'lb' ? ' selected' : '') + '>' + esc(t('Pounds and inches (lb, in)')) + '</option>' +
+      '</select></label></section>' +
+      '<section class="card"><h3>' + esc(t('Rest timer')) + '</h3>' +
+      '<label class="switch"><input type="checkbox" id="sound-toggle"' + (Forge.timer.soundOn() ? ' checked' : '') + '>' +
+      '<span>' + esc(t('Beep when the rest ends')) + '</span></label>' +
+      '<p class="muted small">' + esc(t('During a workout the screen stays on. In the Android app you also get a notification when the rest ends, even with the screen locked.')) + '</p></section>' +
       '<section class="card"><h3>' + esc(t('Your data')) + '</h3><dl class="kv">' +
       '<div><dt>' + esc(t('Routines')) + '</dt><dd>' + d.routines + '</dd></div>' +
       '<div><dt>' + esc(t('Exercises')) + '</dt><dd>' + d.exercises + '</dd></div>' +
-      '<div><dt>' + esc(t('Workouts')) + '</dt><dd>' + d.sessions + '</dd></div></dl></section>' +
+      '<div><dt>' + esc(t('Workouts')) + '</dt><dd>' + d.sessions + '</dd></div>' +
+      '<div><dt>' + esc(t('Body entries')) + '</dt><dd>' + d.body + '</dd></div></dl></section>' +
       '<section class="card"><h3>' + esc(t('Storage')) + '</h3>' +
       '<p class="muted">' + esc(t('Everything is saved on this device, inside the browser. There are no accounts or servers. If you clear the browser data, n0gym data is also deleted.')) + '</p></section>' +
       '<section class="card"><h3>' + esc(t('Backup')) + '</h3>' +
-      '<p class="muted">' + esc(t('Save a file with your routines, exercises, photos and history. Restoring replaces the current data on this device. If you have many photos, the file can be large.')) + '</p>' +
+      '<p class="muted">' + esc(t('Save a file with your routines, exercises, photos, history and body measurements. Restoring replaces the current data on this device. If you have many photos, the file can be large.')) + '</p>' +
       '<button type="button" class="btn block" data-action="export-backup">' + esc(t('Export data (.json)')) + '</button>' +
       '<button type="button" class="btn btn-ghost block" data-action="import-backup">' + esc(t('Restore backup')) + '</button>' +
       '<input type="file" id="backup-file" accept="application/json,.json" hidden></section>' +
       '<section class="card"><h3>' + esc(t('Delete data')) + '</h3>' +
-      '<p class="muted">' + esc(t('Removes routines, exercises, photos and history from this device.')) + '</p>' +
+      '<p class="muted">' + esc(t('Removes routines, exercises, photos, history and body measurements from this device.')) + '</p>' +
       '<button type="button" class="btn btn-danger block" data-action="delete-all">' + esc(t('Delete all data')) + '</button></section>' +
       '<section class="card"><h3>' + esc(t('Support and community')) + '</h3>' +
       '<p class="muted">' + esc(t('Questions, suggestions or bug reports? Join the community.')) + '</p>' +
@@ -543,110 +718,118 @@
   /* ---------- calculadora de discos ---------- */
 
   /* Variables CSS con los colores IPF de un disco (valores fijos, no vienen del usuario). */
-  function plateVars(weight) {
-    var c = Forge.plates.color(weight);
+  function plateVars(weight, unit) {
+    var c = Forge.plates.color(weight, unit);
     return '--pc:' + c.bg + ';--pf:' + c.fg + ';--pe:' + c.edge;
   }
 
   /* Barra con los discos de un lado: del más pesado (junto al centro) al más ligero. */
-  function platesVisual(perSide) {
+  function platesVisual(perSide, unit) {
     var P = Forge.plates;
     var weights = [];
     perSide.forEach(function (p) { for (var i = 0; i < p.n; i++) weights.push(p.w); });
     return '<div class="plate-vis" role="img" aria-label="' + esc(t('Plates of one side, from heaviest (next to the center) to lightest')) + '">' +
       '<span class="bar-shaft"></span><span class="bar-collar"></span>' +
       weights.map(function (w) {
-        var d = P.dims(w);
-        var c = P.color(w);
+        var d = P.dims(w, unit);
+        var c = P.color(w, unit);
         return '<span class="plate" style="height:' + d.h + 'px;width:' + d.w + 'px;background:' + c.bg + ';color:' + c.fg + ';border-color:' + c.edge + '">' +
           '<span>' + esc(L.fmtNum(w)) + '</span></span>';
       }).join('') +
       '<span class="bar-tip"></span></div>';
   }
 
-  function platesResult(r) {
+  function platesResult(r, unit) {
     var f = L.fmtNum;
+    var spec = Forge.plates.spec(unit);
+    var u = t(unit === 'lb' ? 'lb' : 'kg');
     if (r.status === 'invalid') {
-      var why = r.reason === 'bar' ? t('Enter the bar weight in kilograms (0 to 100).')
-        : r.reason === 'max' ? t('The maximum weight of the calculator is 1000 kg.')
-        : t('Enter the target weight in kilograms.');
-      return '<section class="card"><p class="muted">' + why + '</p></section>';
+      var why = r.reason === 'bar' ? t('Enter the bar weight in {unit} (0 to {max}).', { unit: u, max: spec.maxBar })
+        : r.reason === 'max' ? t('The maximum weight of the calculator is {max} {unit}.', { unit: u, max: f(spec.maxTarget) })
+        : t('Enter the target weight in {unit}.', { unit: u });
+      return '<section class="card"><p class="muted">' + esc(why) + '</p></section>';
     }
     if (r.status === 'below-bar') {
-      return '<section class="card"><p><strong>' + esc(t('The target ({target} kg) is lower than the bar ({bar} kg).', { target: f(r.target), bar: f(r.bar) })) + '</strong></p>' +
+      return '<section class="card"><p><strong>' + esc(t('The target ({target} {unit}) is lower than the bar ({bar} {unit}).', { target: f(r.target), bar: f(r.bar), unit: u })) + '</strong></p>' +
         '<p class="muted">' + esc(t('Raise the target weight or change the bar weight.')) + '</p></section>';
     }
 
     var html = '<section class="card">';
     if (r.status === 'closest') {
-      html += '<p><strong>' + esc(t('{target} kg cannot be reached exactly.', { target: f(r.target) })) + '</strong></p>' +
+      html += '<p><strong>' + esc(t('{target} {unit} cannot be reached exactly.', { target: f(r.target), unit: u })) + '</strong></p>' +
         (r.noPlates
           ? '<p class="muted">' + esc(t('There are no active plates with available quantity. Turn them on under Available plates.')) + '</p>'
-          : '<p class="muted">' + esc(t('With the available plates, the closest you can get without going over is {total} kg (missing {diff} kg).', { total: f(r.total), diff: f(r.diff) })) + '</p>') +
-        (r.total !== r.bar ? '<button type="button" class="btn btn-sm" data-action="plates-use" data-v="' + r.total + '">' + esc(t('Use {total} kg', { total: f(r.total) })) + '</button>' : '');
+          : '<p class="muted">' + esc(t('With the available plates, the closest you can get without going over is {total} {unit} (missing {diff} {unit}).', { total: f(r.total), diff: f(r.diff), unit: u })) + '</p>') +
+        (r.total !== r.bar ? '<button type="button" class="btn btn-sm" data-action="plates-use" data-v="' + r.total + '">' + esc(t('Use {total} {unit}', { total: f(r.total), unit: u })) + '</button>' : '');
     }
     html += '<dl class="kv">' +
-      '<div><dt>' + esc(t('Target weight')) + '</dt><dd>' + f(r.target) + ' kg</dd></div>' +
-      '<div><dt>' + esc(t('Bar')) + '</dt><dd>' + f(r.bar) + ' kg</dd></div>' +
-      '<div><dt>' + esc(t('Plates (both sides)')) + '</dt><dd>' + f(r.plates) + ' kg</dd></div>' +
-      '<div><dt>' + esc(t('Final weight')) + '</dt><dd>' + f(r.total) + ' kg</dd></div></dl></section>';
+      '<div><dt>' + esc(t('Target weight')) + '</dt><dd>' + esc(f(r.target) + ' ' + u) + '</dd></div>' +
+      '<div><dt>' + esc(t('Bar')) + '</dt><dd>' + esc(f(r.bar) + ' ' + u) + '</dd></div>' +
+      '<div><dt>' + esc(t('Plates (both sides)')) + '</dt><dd>' + esc(f(r.plates) + ' ' + u) + '</dd></div>' +
+      '<div><dt>' + esc(t('Final weight')) + '</dt><dd>' + esc(f(r.total) + ' ' + u) + '</dd></div></dl></section>';
 
     html += '<section class="card"><h3>' + esc(t('Each side of the bar')) + '</h3>';
     if (r.perSide.length) {
       html += '<ul class="plate-chips">' + r.perSide.map(function (p) {
-        return '<li class="plate-chip" style="' + plateVars(p.w) + '">' + p.n + ' × ' + esc(f(p.w)) + ' kg</li>';
+        return '<li class="plate-chip" style="' + plateVars(p.w, unit) + '">' + p.n + ' × ' + esc(f(p.w) + ' ' + u) + '</li>';
       }).join('') + '</ul>' +
-        '<p class="muted small">' + esc(t('Total per side: {side} kg. Put the same setup on the other side.', { side: f(r.side) })) + '</p>' +
-        platesVisual(r.perSide);
+        '<p class="muted small">' + esc(t('Total per side: {side} {unit}. Put the same setup on the other side.', { side: f(r.side), unit: u })) + '</p>' +
+        platesVisual(r.perSide, unit);
     } else {
       html += '<p class="muted">' + esc(t('Only the bar, no plates.')) + '</p>';
     }
     return html + '</section>';
   }
 
-  function platesList(list) {
+  function platesList(list, unit) {
+    var u = t(unit === 'lb' ? 'lb' : 'kg');
     var rows = list.map(function (p, i) {
       return (
-        '<div class="plate-row' + (p.on ? ' on' : '') + '" style="' + plateVars(p.w) + '">' +
+        '<div class="plate-row' + (p.on ? ' on' : '') + '" style="' + plateVars(p.w, unit) + '">' +
         '<button type="button" class="check" data-action="plates-toggle" data-i="' + i + '" aria-pressed="' + (p.on ? 'true' : 'false') +
-        '" aria-label="' + esc(p.w === null ? t('Use the plate with no weight set') : t('Use the {weight} kg plate', { weight: L.fmtNum(p.w) })) + '">✓</button>' +
-        '<input type="number" inputmode="decimal" min="0" step="any" data-field="plates-w" data-i="' + i + '" value="' + val(p.w) + '" aria-label="' + esc(t('Plate weight in kg')) + '">' +
+        '" aria-label="' + esc(p.w === null ? t('Use the plate with no weight set') : t('Use the {weight} {unit} plate', { weight: L.fmtNum(p.w), unit: u })) + '">✓</button>' +
+        '<input type="number" inputmode="decimal" min="0" step="any" data-field="plates-w" data-i="' + i + '" value="' + val(p.w) + '" aria-label="' + esc(t('Plate weight in {unit}', { unit: u })) + '">' +
         '<input type="number" inputmode="numeric" min="0" max="' + Forge.plates.MAX_COUNT + '" step="1" data-field="plates-n" data-i="' + i + '" value="' + val(p.count) + '" aria-label="' + esc(t('Maximum quantity per side')) + '">' +
         '<button type="button" class="icon-btn small" data-action="plates-remove" data-i="' + i + '" aria-label="' + esc(t('Remove this plate')) + '">−</button>' +
         '</div>'
       );
     }).join('');
     return (
-      '<div class="plate-row head" aria-hidden="true"><span>' + esc(t('Use')) + '</span><span>' + esc(t('Kg')) + '</span><span>' + esc(t('Max. per side')) + '</span><span></span></div>' +
+      '<div class="plate-row head" aria-hidden="true"><span>' + esc(t('Use')) + '</span><span>' + esc(u) + '</span><span>' + esc(t('Max. per side')) + '</span><span></span></div>' +
       (rows || '<p class="muted">' + esc(t('There are no plates. Add at least one.')) + '</p>')
     );
   }
 
   function plates(d) {
     var cfg = d.cfg;
+    var unit = d.unit;
+    var spec = Forge.plates.spec(unit);
+    var u = t(unit === 'lb' ? 'lb' : 'kg');
     var deltas = [-10, -5, -2.5, 2.5, 5, 10];
     return (
       top(t('Plate calculator'), '', d.active ? '<a class="link" href="#/workout">' + esc(t('Back to workout')) + '</a>' : '') +
       '<section class="card">' +
-      '<label class="field" for="p-target"><span>' + esc(t('Target weight (kg)')) + '</span>' +
-      '<input id="p-target" type="number" inputmode="decimal" min="0" max="' + Forge.plates.MAX_TARGET + '" step="any" data-field="plates-target" value="' + val(cfg.target) + '"></label>' +
+      '<label class="field" for="p-target"><span>' + esc(t('Target weight ({unit})', { unit: u })) + '</span>' +
+      '<input id="p-target" type="number" inputmode="decimal" min="0" max="' + spec.maxTarget + '" step="any" data-field="plates-target" value="' + val(cfg.target) + '"></label>' +
       '<div class="grid3">' + deltas.map(function (x) {
         return '<button type="button" class="btn btn-ghost btn-sm" data-action="plates-adjust" data-delta="' + x + '">' + (x > 0 ? '+' : '−') + L.fmtNum(Math.abs(x)) + '</button>';
       }).join('') + '</div>' +
-      '<label class="field mt" for="p-bar"><span>' + esc(t('Bar (kg)')) + '</span>' +
-      '<input id="p-bar" type="number" inputmode="decimal" min="0" max="100" step="any" data-field="plates-bar" value="' + val(cfg.bar) + '"></label>' +
-      '<div class="row"><button type="button" class="btn btn-ghost btn-sm grow" data-action="plates-bar-set" data-v="10">10 kg</button>' +
-      '<button type="button" class="btn btn-ghost btn-sm grow" data-action="plates-bar-set" data-v="15">15 kg</button>' +
-      '<button type="button" class="btn btn-ghost btn-sm grow" data-action="plates-bar-set" data-v="20">20 kg</button></div>' +
+      '<label class="field mt" for="p-bar"><span>' + esc(t('Bar ({unit})', { unit: u })) + '</span>' +
+      '<input id="p-bar" type="number" inputmode="decimal" min="0" max="' + spec.maxBar + '" step="any" data-field="plates-bar" value="' + val(cfg.bar) + '"></label>' +
+      '<div class="row">' + spec.bars.map(function (b) {
+        return '<button type="button" class="btn btn-ghost btn-sm grow" data-action="plates-bar-set" data-v="' + b + '">' + esc(L.fmtNum(b) + ' ' + u) + '</button>';
+      }).join('') + '</div>' +
       '</section>' +
-      '<div id="plates-result">' + platesResult(d.result) + '</div>' +
+      '<div id="plates-result">' + platesResult(d.result, unit) + '</div>' +
       '<details class="card plates-cfg"><summary>' + esc(t('Available plates')) + '</summary>' +
       '<p class="muted small">' + esc(t('The plates are the same on both sides. Turn each one on or off, change its weight or limit how many you have per side.')) + '</p>' +
       '<p class="muted small">' + esc(t('IPF colors')) + '</p>' +
-      '<ul class="plate-chips legend">' + Forge.plates.COLORS.map(function (c) {
-        return '<li class="plate-chip" style="' + plateVars(c.w) + '">' + esc(L.fmtNum(c.w)) + '</li>';
+      '<ul class="plate-chips legend">' + spec.weights.filter(function (w) {
+        return Forge.plates.COLORS.indexOf(Forge.plates.color(w, unit)) !== -1;
+      }).map(function (w) {
+        return '<li class="plate-chip" style="' + plateVars(w, unit) + '">' + esc(L.fmtNum(w)) + '</li>';
       }).join('') + '</ul>' +
-      '<div id="plates-list">' + platesList(cfg.plates) + '</div>' +
+      '<div id="plates-list">' + platesList(cfg.plates, unit) + '</div>' +
       '<div class="row mt"><button type="button" class="btn btn-ghost btn-sm grow" data-action="plates-add">' + esc(t('Add plate')) + '</button>' +
       '<button type="button" class="btn btn-quiet btn-sm grow" data-action="plates-reset">' + esc(t('Reset')) + '</button></div>' +
       '</details>'
@@ -675,6 +858,8 @@
     noWorkout: noWorkout,
     history: history,
     sessionDetail: sessionDetail,
+    body: body,
+    bodyForm: bodyForm,
     settings: settings,
     plates: plates,
     platesResult: platesResult,

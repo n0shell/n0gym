@@ -57,6 +57,56 @@
     list[target] = tmp;
   }
 
+  /* ---------- unidades ----------
+   * Los pesos se guardan SIEMPRE en kg y las medidas en cm. La preferencia "n0gym.unit"
+   * ('kg' o 'lb', entra en las copias) solo cambia cómo se muestran y se escriben:
+   * con 'lb' los pesos van en libras y las medidas en pulgadas. */
+
+  var UNIT_KEY = 'n0gym.unit';
+  var KG_PER_LB = 0.45359237;
+  var CM_PER_IN = 2.54;
+
+  function unit() {
+    try { return global.localStorage.getItem(UNIT_KEY) === 'lb' ? 'lb' : 'kg'; } catch (e) { return 'kg'; }
+  }
+
+  function setUnit(u) {
+    try { global.localStorage.setItem(UNIT_KEY, u === 'lb' ? 'lb' : 'kg'); } catch (e) { /* no es crítico */ }
+  }
+
+  function round2(n) { return Math.round(n * 100) / 100; }
+
+  /* kg -> unidad elegida (sin redondear) y al revés. null se conserva. */
+  function toUnit(kg) {
+    if (kg === null || kg === undefined) return null;
+    return unit() === 'lb' ? kg / KG_PER_LB : kg;
+  }
+  function fromUnit(value) {
+    if (value === null || value === undefined) return null;
+    return unit() === 'lb' ? value * KG_PER_LB : value;
+  }
+  /* Valor para un campo de texto: en la unidad elegida y con 2 decimales como mucho. */
+  function inputWeight(kg) {
+    var v = toUnit(kg);
+    return v === null ? null : round2(v);
+  }
+  function weightLabel() { return t(unit()); }
+
+  function lengthUnit() { return unit() === 'lb' ? 'in' : 'cm'; }
+  function toLength(cm) {
+    if (cm === null || cm === undefined) return null;
+    return unit() === 'lb' ? cm / CM_PER_IN : cm;
+  }
+  function fromLength(value) {
+    if (value === null || value === undefined) return null;
+    return unit() === 'lb' ? value * CM_PER_IN : value;
+  }
+  function inputLength(cm) {
+    var v = toLength(cm);
+    return v === null ? null : Math.round(v * 10) / 10;
+  }
+  function lengthLabel() { return t(lengthUnit()); }
+
   /* ---------- formato ---------- */
 
   function capitalize(text) {
@@ -95,11 +145,16 @@
     }
   }
 
+  /* Peso guardado en kg, mostrado en la unidad elegida: «100 kg» o «220,46 lb». */
+  function fmtWeight(kg) {
+    return fmtNum(toUnit(kg)) + ' ' + weightLabel();
+  }
+
   function fmtSet(set) {
     var hasWeight = set.weight !== null && set.weight !== undefined;
     var hasReps = set.reps !== null && set.reps !== undefined;
-    if (hasWeight && hasReps) return fmtNum(set.weight) + ' kg × ' + set.reps;
-    if (hasWeight) return fmtNum(set.weight) + ' kg';
+    if (hasWeight && hasReps) return fmtWeight(set.weight) + ' × ' + set.reps;
+    if (hasWeight) return fmtWeight(set.weight);
     if (hasReps) return t('{n} reps', { n: set.reps });
     return t('No data');
   }
@@ -292,33 +347,119 @@
       .filter(function (entry) { return entry.sets.length > 0; });
   }
 
-  /* Progreso de un ejercicio a partir de exerciseHistory():
-   * puntos cronológicos con el peso máximo y el 1RM estimado (Epley),
-   * y los ids de sesión en los que se batió el récord de peso. */
+  /* 1RM estimado (Epley). */
+  function estimate1rm(weight, reps) {
+    if (!weight || !reps) return 0;
+    return reps === 1 ? weight : weight * (1 + reps / 30);
+  }
+
+  var RECORD_TYPES = ['weight', 'e1rm', 'volume', 'reps'];
+
+  /* Progreso de un ejercicio a partir de exerciseHistory(). Para cada sesión (en orden
+   * cronológico): peso máximo, 1RM estimado, volumen (kg × reps) y repeticiones máximas
+   * en una serie. Una sesión es récord de un tipo si supera a TODAS las anteriores
+   * (la primera sesión no cuenta: no hay nada que batir).
+   *   points: [{ ts, sessionId, weight, e1rm, volume, reps }]
+   *   prs:    { sessionId: ['weight', 'e1rm', ...] }
+   *   best:   { weight, e1rm, volume, reps } */
   function exerciseProgress(entries) {
     var points = [];
     var prs = {};
-    var best = 0;
-    var bestE1rm = 0;
-    entries.slice().reverse().forEach(function (entry) {
-      var max = 0;
-      var e1rm = 0;
+    var best = { weight: 0, e1rm: 0, volume: 0, reps: 0 };
+    entries.slice().reverse().forEach(function (entry, index) {
+      var pt = { ts: entry.session.finishedAt, sessionId: entry.session.id, weight: 0, e1rm: 0, volume: 0, reps: 0 };
       entry.sets.forEach(function (s) {
         var w = toNumber(s.weight) || 0;
         var r = toInt(s.reps) || 0;
-        if (w > max) max = w;
-        if (w && r) e1rm = Math.max(e1rm, r === 1 ? w : w * (1 + r / 30));
+        if (w > pt.weight) pt.weight = w;
+        if (r > pt.reps) pt.reps = r;
+        pt.e1rm = Math.max(pt.e1rm, estimate1rm(w, r));
+        pt.volume += w * r;
       });
-      if (!max) return;
-      if (max > best) { best = max; prs[entry.session.id] = true; }
-      if (e1rm > bestE1rm) bestE1rm = e1rm;
-      points.push({ ts: entry.session.finishedAt, max: max });
+      pt.e1rm = Math.round(pt.e1rm * 10) / 10;
+      if (!pt.weight && !pt.reps) return;
+      var beaten = [];
+      RECORD_TYPES.forEach(function (type) {
+        if (pt[type] > best[type]) {
+          if (index > 0 && best[type] > 0) beaten.push(type);
+          best[type] = pt[type];
+        }
+      });
+      if (beaten.length) prs[entry.session.id] = beaten;
+      points.push(pt);
     });
-    return { points: points, prs: prs, best: best, e1rm: Math.round(bestE1rm * 10) / 10 };
+    return { points: points, prs: prs, best: best };
+  }
+
+  /* Récords batidos en una sesión: { exerciseId: ['weight', ...] } */
+  function sessionRecords(session, doneSessions) {
+    var out = {};
+    session.exercises.forEach(function (ex) {
+      if (out[ex.exerciseId]) return;
+      var p = exerciseProgress(exerciseHistory(doneSessions, ex.exerciseId));
+      if (p.prs[session.id]) out[ex.exerciseId] = p.prs[session.id];
+    });
+    return out;
+  }
+
+  /* ---------- peso corporal y medidas ----------
+   * Registro: { id, date (ms), weight (kg), fat (%), waist, chest, arms, thighs, hips (cm), note } */
+
+  var BODY_FIELDS = ['weight', 'fat', 'waist', 'chest', 'arms', 'thighs', 'hips'];
+
+  function byDateDesc(a, b) { return b.date - a.date || b.createdAt - a.createdAt; }
+
+  /* Último valor de cada campo y diferencia con el valor anterior de ese mismo campo. */
+  function bodyLatest(entries) {
+    var sorted = entries.slice().sort(byDateDesc);
+    var out = {};
+    BODY_FIELDS.forEach(function (field) {
+      var found = [];
+      for (var i = 0; i < sorted.length && found.length < 2; i++) {
+        var v = sorted[i][field];
+        if (v !== null && v !== undefined) found.push({ v: v, date: sorted[i].date });
+      }
+      if (found.length) out[field] = { value: found[0].v, date: found[0].date, diff: found.length > 1 ? found[0].v - found[1].v : null };
+    });
+    return out;
+  }
+
+  /* Fecha local "YYYY-MM-DD" <-> marca de tiempo a mediodía (evita saltos por zona horaria). */
+  function dateInput(ts) {
+    var d = new Date(ts);
+    var m = d.getMonth() + 1;
+    var day = d.getDate();
+    return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
+  }
+  function parseDateInput(text) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(text || ''));
+    if (!m) return null;
+    var d = new Date(+m[1], +m[2] - 1, +m[3], 12, 0, 0, 0);
+    return isNaN(d.getTime()) ? null : d.getTime();
   }
 
   Forge.logic = {
     exerciseProgress: exerciseProgress,
+    sessionRecords: sessionRecords,
+    estimate1rm: estimate1rm,
+    RECORD_TYPES: RECORD_TYPES,
+    BODY_FIELDS: BODY_FIELDS,
+    bodyLatest: bodyLatest,
+    byDateDesc: byDateDesc,
+    dateInput: dateInput,
+    parseDateInput: parseDateInput,
+    unit: unit,
+    setUnit: setUnit,
+    toUnit: toUnit,
+    fromUnit: fromUnit,
+    inputWeight: inputWeight,
+    weightLabel: weightLabel,
+    fmtWeight: fmtWeight,
+    lengthUnit: lengthUnit,
+    toLength: toLength,
+    fromLength: fromLength,
+    inputLength: inputLength,
+    lengthLabel: lengthLabel,
     uid: uid,
     clone: clone,
     toNumber: toNumber,

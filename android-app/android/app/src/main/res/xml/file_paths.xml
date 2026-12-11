@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Lo único que el FileProvider puede compartir: las copias de seguridad que n0gym escribe en
+     su propia caché (cache/backups/) antes de abrir el menú Compartir. Nada del almacenamiento externo. -->
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <external-path name="my_images" path="." />
-    <cache-path name="my_cache_images" path="." />
+    <cache-path name="backups" path="backups/" />
 </paths>

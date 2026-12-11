@@ -33,4 +33,10 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Aviso de fin del descanso con la pantalla bloqueada (@capacitor/local-notifications).
+         La app no está en Google Play, así que puede usar USE_EXACT_ALARM (concedido sin preguntar
+         en Android 13+) para que el aviso llegue a su hora. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
 </manifest>
