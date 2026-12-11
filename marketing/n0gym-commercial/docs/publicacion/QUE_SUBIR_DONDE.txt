@@ -35,7 +35,7 @@ No entrenes a ciegas. Entrena con control. 💪
 
 N0GYM es una app de gimnasio rápida y sencilla para organizar tus rutinas, registrar cada sesión y ver cómo progresas.
 
-✅ Rutinas personalizadas y «Entrena hoy»
+✅ Rutinas personalizadas y "Entrena hoy"
 ✅ Racha semanal, sesiones del mes y volumen
 ✅ Historial y gráfica de progreso por ejercicio
 ✅ Mejor marca, 1RM estimado y récords

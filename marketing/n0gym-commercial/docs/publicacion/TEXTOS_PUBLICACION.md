@@ -1,7 +1,7 @@
 # Textos para publicar — N0GYM · TAKE CONTROL
 
 Todo está listo para copiar y pegar. Enlace: **https://n0gym.n0shell.es/**
-Consejo: en Shorts, TikTok y Reels el enlace no se puede pulsar en la descripción. Pon «🔗 en mi perfil» y añade el enlace en la bio.
+Consejo: en Shorts, TikTok y Reels el enlace no se puede pulsar en la descripción. Pon "🔗 en mi perfil" y añade el enlace en la bio.
 
 ---
 
@@ -9,7 +9,7 @@ Consejo: en Shorts, TikTok y Reels el enlace no se puede pulsar en la descripci�
 
 **Archivo:** `01_VIDEOS/1_Anuncio_principal_60s_16x9.mp4`
 **Miniatura:** `02_IMAGENES/miniaturas/miniatura_youtube_1280x720.jpg`
-**Subtítulos:** `07_PUBLICACION/subtitulos/anuncio_principal_60s.srt` (YouTube Studio → Subtítulos → Subir archivo → «Con tiempos»)
+**Subtítulos:** `07_PUBLICACION/subtitulos/anuncio_principal_60s.srt` (YouTube Studio → Subtítulos → Subir archivo → "Con tiempos")
 
 **Título (elige uno):**
 1. N0GYM — No entrenes a ciegas. Entrena con control.
@@ -22,7 +22,7 @@ No entrenes a ciegas. Entrena con control. 💪
 
 N0GYM es una app de gimnasio rápida y sencilla para organizar tus rutinas, registrar cada sesión y ver cómo progresas.
 
-✅ Rutinas personalizadas y «Entrena hoy»
+✅ Rutinas personalizadas y "Entrena hoy"
 ✅ Racha semanal, sesiones del mes y volumen
 ✅ Historial y gráfica de progreso por ejercicio
 ✅ Mejor marca, 1RM estimado y récords
@@ -48,7 +48,7 @@ N0GYM es una app de gimnasio rápida y sencilla para organizar tus rutinas, regi
 **Etiquetas (tags):**
 `n0gym, app gimnasio, app gym, registro entrenamiento, rutinas gimnasio, progreso gimnasio, 1RM, calculadora de discos, app fitness sin cuenta, app gym offline, entrenamiento de fuerza, powerlifting, musculación, android, iphone, pwa`
 
-**Datos:** Categoría «Deportes» o «Ciencia y tecnología» · Idioma español (España) · «No es contenido para niños».
+**Datos:** Categoría "Deportes" o "Ciencia y tecnología" · Idioma español (España) · "No es contenido para niños".
 
 ---
 
@@ -92,7 +92,7 @@ Sin cuentas · sin registros · funciona sin conexión 📵
 #gym #gymtok #gimnasio #fitness #progreso #fuerza #musculacion #appgym #n0gym #fyp #parati
 ```
 
-**Texto en pantalla (opcional, del editor de TikTok):** «La app que necesitaba mi entreno 💪»
+**Texto en pantalla (opcional, del editor de TikTok):** "La app que necesitaba mi entreno 💪"
 Activa los **subtítulos automáticos** de TikTok o sube el `.srt`.
 
 ---
