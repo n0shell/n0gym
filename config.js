@@ -1,5 +1,5 @@
 /* n0gym - config.js
- * Datos fijos de la aplicación: versión y comunidad. Cámbialos aquí, en un solo sitio.
+ * Datos fijos de la aplicación: versión, comunidad y patrocinio. Cámbialos aquí, en un solo sitio.
  */
 (function (global) {
   'use strict';
@@ -8,6 +8,7 @@
 
   Forge.config = {
     version: '2.1',
-    discord: 'https://discord.gg/rECDwZdgbp'
+    discord: 'https://discord.gg/rECDwZdgbp',
+    sponsor: 'https://github.com/sponsors/n0shell'
   };
 })(window);
