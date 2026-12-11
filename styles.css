@@ -577,10 +577,6 @@ select {
   font: inherit;
 }
 select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(198, 244, 50, 0.3); }
-.wallet { flex: 1; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; text-overflow: ellipsis; }
-.copy-btn { min-width: 96px; transition: background-color 0.15s, color 0.15s; }
-.copy-btn.copied { background: #22c55e; border-color: #22c55e; color: #052e16; }
-.copy-btn.copy-failed { background: var(--danger); border-color: var(--danger); color: #2b0600; }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; scroll-behavior: auto !important; animation: none !important; }
