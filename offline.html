@@ -34,7 +34,8 @@
         ru: ['Нет подключения', 'Эта страница не сохранена на устройстве. Ваши данные в безопасности: приложение работает офлайн с главной страницы.', 'На главную']
       };
       var lang = 'en';
-      try { lang = localStorage.getItem('n0gym.lang') || 'en'; } catch (e) { /* sin almacenamiento */ }
+      try { lang = localStorage.getItem('n0gym.lang') || ''; } catch (e) { /* sin almacenamiento */ }
+      if (!lang) lang = String(navigator.language || 'en').toLowerCase().split('-')[0];
       var d = D[lang];
       if (!d) return;
       document.documentElement.lang = lang;

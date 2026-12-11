@@ -1,7 +1,6 @@
 {
   "name": "n0gym-app",
   "private": true,
-  "version": "2.1.0",
   "description": "Offline Android build of n0gym (web files bundled inside the APK)",
   "scripts": {
     "web": "node scripts/copy-web.mjs",
@@ -13,6 +12,9 @@
   },
   "dependencies": {
     "@capacitor/android": "^9.0.0",
-    "@capacitor/core": "^9.0.0"
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/local-notifications": "^9.0.0",
+    "@capacitor/share": "^9.0.0"
   }
 }

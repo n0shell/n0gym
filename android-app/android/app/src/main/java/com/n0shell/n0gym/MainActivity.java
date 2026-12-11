@@ -1,4 +1,4 @@
-package es.n0shell.n0gym;
+package com.n0shell.n0gym;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;
