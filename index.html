@@ -52,6 +52,10 @@
 
   <div id="toast" role="status" aria-live="polite"></div>
 
+  <!-- Un solo selector de archivos para todo lo que se importa (rutinas .n0r, copias .n0gym y .json).
+       Sin "accept": iPhone y Android no conocen estas extensiones y las bloquearían; se valida por dentro. -->
+  <input type="file" id="import-file" hidden>
+
   <!-- Aviso de arranque (antes que el resto para poder ver sus errores) -->
   <script src="boot.js"></script>
 
@@ -64,6 +68,7 @@
   <script src="logic.js"></script>
   <script src="images.js"></script>
   <script src="backup.js"></script>
+  <script src="share.js"></script>
   <script src="timer.js"></script>
   <script src="plates.js"></script>
   <script src="ui.js"></script>

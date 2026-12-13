@@ -7,7 +7,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const src = join(root, '..');
 const out = join(root, 'www');
 const files = ['index.html', 'offline.html', 'styles.css', 'manifest.webmanifest',
-  'app.js', 'backup.js', 'boot.js', 'config.js', 'db.js', 'i18n.js', 'images.js', 'logic.js',
+  'app.js', 'backup.js', 'share.js', 'boot.js', 'config.js', 'db.js', 'i18n.js', 'images.js', 'logic.js',
   'native.js', 'plates.js', 'timer.js', 'ui.js', 'views.js'];
 const dirs = ['icons', 'lang'];
 

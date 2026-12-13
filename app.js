@@ -11,6 +11,7 @@
   var views = Forge.views;
   var imgs = Forge.imgs;
   var backup = Forge.backup;
+  var share = Forge.share;
   var timer = Forge.timer;
   var I18N = Forge.i18n;
   var t = I18N.t;
@@ -160,6 +161,16 @@
     var route = parts[0] || '';
     var arg = parts[1];
     if (route !== 'routine') setDraft(null);
+
+    /* Enlace de rutina compartida (#/r/<código>): se quita del historial, se pinta Rutinas
+     * y se pregunta si añadirla. Así «atrás» no vuelve a ofrecerla. */
+    if (route === 'r') {
+      history.replaceState(null, '', location.pathname + location.search + '#/routines');
+      currentHash = '#/routines';
+      await render();
+      openSharedText('#/r/' + (arg || ''), { fromLink: true });
+      return;
+    }
 
     var html;
     var tab = 'home';
@@ -479,9 +490,66 @@
 
   /* ---------- copia de seguridad ---------- */
 
-  async function importBackup(file) {
-    ui.toast(t('Reading backup…'));
-    var parsed = await backup.read(file); // valida todo antes de tocar nada
+  /* Importador único: rutina (.n0r), copia (.n0gym) o copia antigua (.json).
+   * Se reconoce por dentro, no por la extensión. Una rutina se suma; una copia reemplaza (con aviso). */
+  async function importAny(file) {
+    if (busy) return;
+    busy = true;
+    try {
+      ui.toast(t('Reading file…'));
+      var found = await share.readAny(file); // valida todo antes de tocar nada
+      if (found.kind === 'routine') await importRoutine(found.pack);
+      else await importBackup(found.parsed);
+    } catch (err) {
+      fail(err);
+    } finally {
+      busy = false;
+    }
+  }
+
+  /* Texto con un enlace o código de rutina (pegado, recibido en el APK o abierto por enlace). */
+  async function openSharedText(text, options) {
+    if (busy) return;
+    busy = true;
+    try {
+      var pack = await share.parseText(text);
+      await importRoutine(pack, options);
+    } catch (err) {
+      fail(err);
+    } finally {
+      busy = false;
+    }
+  }
+
+  function isIosBrowser() {
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var standalone = navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+    return ios && !standalone;
+  }
+
+  async function importRoutine(pack, options) {
+    var message = t('{exercises} and {photos}. It is added to your routines: nothing is deleted.', {
+      exercises: t('{n} exercises', { n: pack.exercises.length }),
+      photos: t('{n} photos', { n: pack.photos })
+    });
+    if (pack.fromLink) message += ' ' + t('Links do not carry photos.');
+    /* iPhone: la app de la pantalla de inicio guarda sus datos aparte de Safari. */
+    if (options && options.fromLink && isIosBrowser()) {
+      message += ' ' + t('On iPhone, if you use n0gym from the home screen, copy this link and paste it there: Routines → Import → Paste routine.');
+    }
+    var ok = await ui.confirm({
+      title: t('Add routine «{name}»?', { name: pack.name }),
+      message: message,
+      confirmText: t('Add routine')
+    });
+    if (!ok) return;
+    var result = await share.importPack(pack);
+    if (result.photos) invalidateThumbs();
+    ui.toast(t('Routine «{name}» added', { name: result.routine.name }));
+    navigate('#/routines');
+  }
+
+  async function importBackup(parsed) {
     var s = parsed.summary;
     var ok = await ui.confirm({
       title: t('Restore backup?'),
@@ -554,6 +622,72 @@
     },
 
     'start-free': function () { return beginSession(null); },
+
+    'share-routine': async function (el) {
+      var id = el.getAttribute('data-id');
+      ui.toast(t('Preparing routine…'));
+      var built = await Promise.all([share.buildFile(id), share.buildLink(id)]);
+      var file = built[0];
+      var link = built[1];
+      /* El envío se lanza dentro del propio toque: Safari y Chrome lo exigen para el menú Compartir. */
+      var sent = await ui.openDialog(views.shareDialog({ name: file.name, exercises: file.exercises, photos: file.photos }), function (dlg, close) {
+        dlg.addEventListener('click', function (e) {
+          if (e.target.closest('[data-close]')) { close(null); return; }
+          var button = e.target.closest('[data-choice]');
+          if (!button) return;
+          var choice = button.getAttribute('data-choice');
+          var job = choice === 'file' ? share.sendFile(file) : share.sendLink(link);
+          close({ choice: choice, job: job });
+        });
+      });
+      if (!sent) return;
+      var mode = await sent.job;
+      if (mode === 'cancelled') return;
+      if (sent.choice === 'file') {
+        ui.toast(mode === 'download' ? t('Routine saved: {file}', { file: file.filename }) : t('Routine ready: {file}', { file: file.filename }));
+      } else if (mode === 'copied') {
+        ui.toast(t('Link copied. Paste it in n0gym on the other phone.'));
+      }
+    },
+
+    'open-import': async function () {
+      var input = document.getElementById('import-file');
+      var res = await ui.openDialog(views.importDialog(), function (dlg, close) {
+        var box = dlg.querySelector('.paste-box');
+        var area = dlg.querySelector('#paste-text');
+        var error = dlg.querySelector('.paste-error');
+        function showBox() { box.hidden = false; area.focus(); }
+        function tryText(text) {
+          error.hidden = true;
+          share.parseText(text).then(
+            function (pack) { close({ pack: pack }); },
+            function (err) { error.textContent = err.message; error.hidden = false; showBox(); }
+          );
+        }
+        dlg.addEventListener('click', function (e) {
+          if (e.target.closest('[data-close]')) { close(null); return; }
+          var button = e.target.closest('[data-choice]');
+          if (!button) return;
+          var choice = button.getAttribute('data-choice');
+          if (choice === 'file') {
+            close(null);    // primero se cierra el diálogo modal...
+            if (input) input.click(); // ...y el selector se abre dentro del mismo toque
+          } else if (choice === 'paste-go') {
+            tryText(area.value);
+          } else if (choice === 'paste') {
+            var cb = navigator.clipboard;
+            if (!box.hidden || !cb || !cb.readText) { showBox(); return; }
+            /* Si el portapapeles tiene un enlace de n0gym, se importa directamente; si no (o el
+             * navegador no deja leerlo), aparece el campo para pegarlo a mano. */
+            cb.readText().then(function (text) {
+              if (share.findCode(text)) tryText(text);
+              else showBox();
+            }, showBox);
+          }
+        });
+      });
+      if (res && res.pack) await importRoutine(res.pack);
+    },
 
     'duplicate-routine': async function (el) {
       var routine = await db.get('routines', el.getAttribute('data-id'));
@@ -888,7 +1022,7 @@
 
     /* debe abrir el selector dentro del propio toque (sin await antes) */
     'import-backup': function () {
-      var input = document.getElementById('backup-file');
+      var input = document.getElementById('import-file');
       if (input) input.click();
     },
 
@@ -932,7 +1066,8 @@
     'cancel-session': true,
     'delete-session': true,
     'delete-all': true,
-    'export-backup': true
+    'export-backup': true,
+    'share-routine': true
   };
 
   /* ---------- eventos ---------- */
@@ -1012,18 +1147,10 @@
       timer.setSound(input.checked);
       return;
     }
-    if (!input || input.id !== 'backup-file') return;
+    if (!input || input.id !== 'import-file') return;
     var file = input.files && input.files[0];
     input.value = '';
-    if (!file || busy) return;
-    busy = true;
-    try {
-      await importBackup(file);
-    } catch (err) {
-      fail(err);
-    } finally {
-      busy = false;
-    }
+    if (file) await importAny(file);
   });
 
   document.addEventListener('visibilitychange', function () {
@@ -1192,7 +1319,39 @@
       navigator.storage.persist().catch(function () { /* no es crítico */ });
     }
     await render();
+    listenIncoming();
     checkApkUpdate();
+  }
+
+  /* APK: archivos y enlaces que llegan desde otras apps («Abrir con n0gym», menú Compartir o
+   * un enlace de n0gym.n0shell.es). El lado Android (IncomingPlugin.java) copia el archivo a la
+   * caché de la app y avisa; aquí se lee como un archivo normal y pasa por el importador único. */
+  function listenIncoming() {
+    var Incoming = Forge.native.plugin('Incoming');
+    if (!Incoming) return;
+    function pull() {
+      Incoming.take().then(function (r) {
+        if (!r || !r.kind) return;
+        if (r.kind === 'error') { ui.toast(t('Could not open the file.'), 'error'); return; }
+        if (r.kind === 'text') {
+          /* un enlace a la web sin rutina (o texto sin código) abre la app sin más */
+          if (r.source === 'link' && !share.findCode(r.text)) return;
+          return openSharedText(r.text);
+        }
+        if (r.kind === 'file') return openIncomingFile(r);
+      }).catch(fail);
+    }
+    try { Incoming.addListener('incoming', pull); } catch (e) { /* versión antigua del APK */ }
+    pull();
+  }
+
+  async function openIncomingFile(r) {
+    var res = await fetch(window.Capacitor.convertFileSrc('file://' + r.path));
+    if (!res.ok) throw new Error(t('Could not open the file.'));
+    var blob = await res.blob();
+    var file;
+    try { file = new File([blob], r.name || 'n0gym', { type: blob.type }); } catch (e) { file = blob; }
+    await importAny(file);
   }
 
   init();

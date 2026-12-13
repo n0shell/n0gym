@@ -256,6 +256,21 @@
     });
   }
 
+  /* Rutina compartida: añade (nunca reemplaza) los ejercicios nuevos, sus fotos y la rutina
+   * en una sola transacción. Si algo falla, no se guarda nada. */
+  function importRoutine(pack) {
+    return run(['exercises', 'routines', 'images', 'thumbs'], 'readwrite', function (tx) {
+      var ops = [];
+      pack.exercises.forEach(function (ex) { ops.push(req(tx.objectStore('exercises').put(ex))); });
+      pack.images.forEach(function (img) {
+        ops.push(req(tx.objectStore('images').put(img)));
+        ops.push(req(tx.objectStore('thumbs').put(thumbOf(img))));
+      });
+      ops.push(req(tx.objectStore('routines').put(pack.routine)));
+      return Promise.all(ops).then(function () { return pack.routine; });
+    });
+  }
+
   /* ---------- sesiones ---------- */
 
   function getActiveSession() {
@@ -315,6 +330,7 @@
     deleteExercise: deleteExercise,
     getImagesFor: getImagesFor,
     saveExercise: saveExercise,
+    importRoutine: importRoutine,
     getActiveSession: getActiveSession,
     startSession: startSession,
     saveActiveSession: saveActiveSession,

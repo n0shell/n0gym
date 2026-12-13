@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.n0shell.n0gym",
+      "sha256_cert_fingerprints": [
+        "PON_AQUI_LA_HUELLA_SHA256_DE_n0gym.keystore"
+      ]
+    }
+  }
+]

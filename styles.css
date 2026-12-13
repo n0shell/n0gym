@@ -808,3 +808,22 @@ body.on-workout #toast { bottom: calc(var(--nav-h) + env(safe-area-inset-bottom)
 .notice-actions { display: flex; gap: 8px; margin-top: 10px; }
 .notice-actions .btn { flex: 1; }
 @media (min-width: 900px) { .notice { left: calc(50% + var(--side-w) / 2); } }
+
+/* ---------- compartir e importar ---------- */
+
+.top-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.opt {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 12px;
+  text-align: left; font: inherit; color: var(--text); cursor: pointer;
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.opt:active { border-color: var(--accent); }
+.opt b { display: block; }
+.opt small { display: block; color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+.opt-ic {
+  flex: none; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 10px;
+  background: var(--bg); color: var(--accent); font-weight: 800; font-size: 0.8rem;
+}
+.paste-box { display: flex; flex-direction: column; gap: 8px; }
+.paste-box textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 16px; }
+.empty .btn + .btn { margin-left: 8px; }

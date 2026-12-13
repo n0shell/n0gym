@@ -187,13 +187,17 @@
   /* ---------- rutinas ---------- */
 
   function routines(d) {
-    var html = top(t('Routines'), null, '<button type="button" class="btn btn-sm" data-action="new-routine">' + esc(t('New routine')) + '</button>');
+    var html = top(t('Routines'), null,
+      '<div class="top-actions">' +
+      '<button type="button" class="btn btn-sm btn-ghost" data-action="open-import">' + esc(t('Import')) + '</button>' +
+      '<button type="button" class="btn btn-sm" data-action="new-routine">' + esc(t('New routine')) + '</button></div>');
     html += sectionTabs('routines');
     if (!d.routines.length) {
       return html + empty(
         t('There are no routines'),
         t('A routine groups the exercises you do together, with sets, reps and a target weight.'),
-        '<button type="button" class="btn" data-action="new-routine">' + esc(t('Create routine')) + '</button>'
+        '<button type="button" class="btn" data-action="new-routine">' + esc(t('Create routine')) + '</button>' +
+        '<button type="button" class="btn btn-ghost" data-action="open-import">' + esc(t('Import a routine')) + '</button>'
       );
     }
     return html + '<div class="card-grid">' + d.routines.map(function (r) {
@@ -202,6 +206,7 @@
         '<article class="card"><h3>' + esc(r.name) + '</h3>' +
         '<p class="muted">' + esc(routineSummary(r, d.exById)) + '</p>' +
         '<div class="row"><button type="button" class="btn grow" data-action="start-routine" data-id="' + id + '">' + esc(t('Train')) + '</button>' +
+        '<button type="button" class="btn btn-ghost" data-action="share-routine" data-id="' + id + '">' + esc(t('Share')) + '</button>' +
         '<a class="btn btn-ghost" href="#/routine/' + id + '">' + esc(t('Edit')) + '</a></div>' +
         '<div class="row mt"><button type="button" class="btn btn-ghost grow" data-action="duplicate-routine" data-id="' + id + '">' + esc(t('Duplicate')) + '</button>' +
         '<button type="button" class="btn btn-ghost grow danger-text" data-action="delete-routine" data-id="' + id + '">' + esc(t('Delete')) + '</button></div>' +
@@ -699,9 +704,9 @@
       '<p class="muted">' + esc(t('Everything is saved on this device, inside the browser. There are no accounts or servers. If you clear the browser data, n0gym data is also deleted.')) + '</p></section>' +
       '<section class="card"><h3>' + esc(t('Backup')) + '</h3>' +
       '<p class="muted">' + esc(t('Save a file with your routines, exercises, photos, history and body measurements. Restoring replaces the current data on this device. If you have many photos, the file can be large.')) + '</p>' +
-      '<button type="button" class="btn block" data-action="export-backup">' + esc(t('Export data (.json)')) + '</button>' +
+      '<button type="button" class="btn block" data-action="export-backup">' + esc(t('Export backup (.n0gym)')) + '</button>' +
       '<button type="button" class="btn btn-ghost block" data-action="import-backup">' + esc(t('Restore backup')) + '</button>' +
-      '<input type="file" id="backup-file" accept="application/json,.json" hidden></section>' +
+      '<p class="muted small">' + esc(t('It also opens shared routines (.n0r) and old backups (.json). A routine is added; it never replaces anything.')) + '</p></section>' +
       '<section class="card"><h3>' + esc(t('Delete data')) + '</h3>' +
       '<p class="muted">' + esc(t('Removes routines, exercises, photos, history and body measurements from this device.')) + '</p>' +
       '<button type="button" class="btn btn-danger block" data-action="delete-all">' + esc(t('Delete all data')) + '</button></section>' +
@@ -844,7 +849,55 @@
     );
   }
 
+  /* ---------- compartir e importar ---------- */
+
+  function shareDialog(d) {
+    return (
+      '<div class="dlg-body">' +
+      '<h2>' + esc(t('Share «{name}»', { name: d.name })) + '</h2>' +
+      '<button type="button" class="opt" data-choice="file"><span class="opt-ic">.n0r</span><span>' +
+      '<b>' + esc(t('File with photos')) + '</b>' +
+      '<small>' + esc(t('Everything included ({exercises}, {photos}). Opens with n0gym.', {
+        exercises: t('{n} exercises', { n: d.exercises }), photos: t('{n} photos', { n: d.photos })
+      })) + '</small></span></button>' +
+      '<button type="button" class="opt" data-choice="link"><span class="opt-ic">' + linkIcon() + '</span><span>' +
+      '<b>' + esc(t('Quick link')) + '</b>' +
+      '<small>' + esc(t('No photos. Can be pasted in n0gym on any phone.')) + '</small></span></button>' +
+      '<div class="dlg-actions"><button type="button" class="btn btn-ghost" data-close>' + esc(t('Cancel')) + '</button></div>' +
+      '</div>'
+    );
+  }
+
+  function importDialog() {
+    return (
+      '<div class="dlg-body">' +
+      '<h2>' + esc(t('Import')) + '</h2>' +
+      '<p>' + esc(t('A shared routine, its link, or a full backup. n0gym detects what it is.')) + '</p>' +
+      '<button type="button" class="opt" data-choice="paste"><span class="opt-ic">' + linkIcon() + '</span><span>' +
+      '<b>' + esc(t('Paste routine')) + '</b>' +
+      '<small>' + esc(t('The link or code someone sent you.')) + '</small></span></button>' +
+      '<div class="paste-box" hidden>' +
+      '<textarea id="paste-text" rows="3" autocomplete="off" spellcheck="false" placeholder="' + esc(t('Paste the link or code here')) + '"></textarea>' +
+      '<button type="button" class="btn block" data-choice="paste-go">' + esc(t('Import')) + '</button></div>' +
+      '<button type="button" class="opt" data-choice="file"><span class="opt-ic">' + fileIcon() + '</span><span>' +
+      '<b>' + esc(t('Choose file')) + '</b>' +
+      '<small>' + esc(t('Routine (.n0r), backup (.n0gym) or old backup (.json).')) + '</small></span></button>' +
+      '<p class="paste-error danger-text small" role="alert" hidden></p>' +
+      '<div class="dlg-actions"><button type="button" class="btn btn-ghost" data-close>' + esc(t('Cancel')) + '</button></div>' +
+      '</div>'
+    );
+  }
+
+  function linkIcon() {
+    return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>';
+  }
+  function fileIcon() {
+    return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/></svg>';
+  }
+
   Forge.views = {
+    shareDialog: shareDialog,
+    importDialog: importDialog,
     home: home,
     routines: routines,
     routineEditor: routineEditor,

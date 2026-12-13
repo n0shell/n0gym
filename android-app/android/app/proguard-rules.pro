@@ -19,3 +19,6 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Plugin propio de n0gym (IncomingPlugin): Capacitor lo busca por reflexión.
+-keep @com.getcapacitor.annotation.CapacitorPlugin public class com.n0shell.n0gym.** { *; }

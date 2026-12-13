@@ -41,6 +41,7 @@ var ASSETS = [
   'logic.js',
   'images.js',
   'backup.js',
+  'share.js',
   'timer.js',
   'plates.js',
   'ui.js',

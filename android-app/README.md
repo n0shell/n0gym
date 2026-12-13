@@ -9,7 +9,11 @@ no Google Play. Data lives in the app's own IndexedDB on the device.
   version and `versionCode` is `major*10000 + minor*100 + patch` (3.0 → 30000). Nothing else to edit.
 - Native plugins (used from the web code through `window.Capacitor.Plugins`, no bundler):
   `@capacitor/local-notifications` (rest timer alert with the screen locked),
-  `@capacitor/filesystem` + `@capacitor/share` (exporting the backup).
+  `@capacitor/filesystem` + `@capacitor/share` (exporting the backup and sharing routines).
+- Own plugin (no npm package): `IncomingPlugin.java`, registered in `MainActivity`. It receives
+  files and links from other apps («Open with n0gym» on a `.n0gym` / `.n0r` / `.json` file, the
+  share menu, and `https://n0gym.n0shell.es/#/r/...` links), copies the file to `cache/incoming/` and
+  tells the web code, which validates and imports it (`share.js`).
 - Icons and splash: generated from `assets/` with `@capacitor/assets`
 
 ## Requirements
@@ -58,3 +62,21 @@ Or open the `android/` folder in Android Studio and press **Run**.
    https://github.com/n0shell/n0gym/releases/latest/download/n0gym.apk
 4. Push to `main`: GitHub Pages serves the new web version, and installed PWAs show
    «new version, reload».
+
+## Routine links open the app (App Links)
+
+The manifest asks Android to open `https://n0gym.n0shell.es/...` links in the APK. Android only
+does it automatically when the site proves it trusts the app, with
+[`/.well-known/assetlinks.json`](../.well-known/assetlinks.json) (served by GitHub Pages thanks to
+`include: [.well-known]` in `_config.yml`).
+
+1. Get the SHA-256 fingerprint of the release key:
+   ```powershell
+   & "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -list -v -keystore n0gym.keystore -alias n0gym
+   ```
+2. Copy the `SHA256:` line (format `AB:CD:...`) into `sha256_cert_fingerprints` in
+   `.well-known/assetlinks.json` and push to `main`.
+3. Check it: https://n0gym.n0shell.es/.well-known/assetlinks.json
+
+Until then the links open in the browser. On Android 12+ each user can still enable them by hand:
+Settings → Apps → n0gym → Open by default → Add link.

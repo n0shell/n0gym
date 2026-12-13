@@ -31,6 +31,9 @@
 - **🏋️ Gestión de Rutinas:** Crea, edita y organiza tus rutinas de entrenamiento personalizadas de forma rápida.
 
 
+- **🔗 Compartir rutinas:** envía una rutina como archivo **`.n0r`** (con sus ejercicios y fotos) o como **enlace rápido** sin fotos. Quien la recibe la toca o la pega en **Rutinas → Importar** y se **suma** a las suyas, sin borrar nada. Sin cuentas ni servidores: el enlace lleva la rutina dentro.
+
+
 - **🏠 Inicio con «Entrena hoy»:** te propone la rutina que más tiempo llevas sin hacer y muestra tu racha semanal, sesiones del mes y volumen de la semana.
 
 
@@ -50,6 +53,9 @@
 
 
 - **⚖️ Calculadora de Discos:** Herramienta rápida para calcular qué discos colocar en la barra según el peso deseado.
+
+
+- **🗂️ Copia de seguridad `.n0gym`:** un solo archivo con todo (rutinas, ejercicios, fotos, historial, peso y ajustes). En el APK se abre con un toque desde WhatsApp, Drive o Archivos.
 
 
 - **💾 100% Local & Privado:** Todos tus datos se almacenan de manera segura en tu dispositivo utilizando **IndexedDB**, sin necesidad de cuentas, servidores ni registros externos.

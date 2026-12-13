@@ -169,7 +169,7 @@
   /* APK: el WebView no gestiona descargas de <a download>. Se escribe el archivo en la caché
    * de la app (@capacitor/filesystem) y se abre el menú Compartir (@capacitor/share) para
    * guardarlo en Archivos, Drive, enviarlo, etc. */
-  async function nativeSave(blob, filename) {
+  async function nativeSave(blob, filename, dialogTitle) {
     var FS = Forge.native.plugin('Filesystem');
     var Share = Forge.native.plugin('Share');
     if (!FS || !Share) throw new Error(t('This version of the app cannot export files. Update the app.'));
@@ -184,7 +184,7 @@
     }
     var uri = (await FS.getUri({ path: path, directory: dir })).uri;
     try {
-      await Share.share({ title: filename, dialogTitle: t('Save or send the backup'), files: [uri] });
+      await Share.share({ title: filename, dialogTitle: dialogTitle || t('Save or send the backup'), files: [uri] });
     } catch (err) {
       if (/cancel/i.test(String((err && err.message) || err))) return 'cancelled';
       throw err;
@@ -195,7 +195,7 @@
   /* Devuelve { filename, size, counts, mode } con mode 'download' (web), 'shared' o 'cancelled' (APK). */
   function exportToFile() {
     return build().then(async function (result) {
-      var filename = 'n0gym-copia-' + stamp() + '.json';
+      var filename = 'n0gym-copia-' + stamp() + '.n0gym'; // por dentro es el mismo JSON de siempre
       var mode = 'download';
       if (Forge.native && Forge.native.isNative()) mode = await nativeSave(result.blob, filename);
       else download(result.blob, filename);
@@ -430,9 +430,18 @@
     FORMAT: FORMAT,
     VERSION: VERSION,
     PREF_PREFIX: PREF_PREFIX,
+    MAX_FILE_BYTES: MAX_FILE_BYTES,
+    IMAGE_TYPE: IMAGE_TYPE,
     build: build,
     exportToFile: exportToFile,
     read: read,
-    restore: restore
+    validate: validate,
+    restore: restore,
+    /* utilidades compartidas con share.js */
+    readText: readText,
+    blobToBase64: blobToBase64,
+    base64ToBlob: base64ToBlob,
+    download: download,
+    nativeSave: nativeSave
   };
 })(window);

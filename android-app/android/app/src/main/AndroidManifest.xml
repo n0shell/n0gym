@@ -19,6 +19,42 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!-- «Abrir con n0gym»: copias (.n0gym), rutinas (.n0r) y copias antiguas (.json).
+                 Android casi nunca conoce la extensión de un content:// (WhatsApp, Drive, Archivos
+                 los mandan como octet-stream o JSON), así que se filtra por tipo y la web valida el
+                 contenido (campo "format") antes de tocar nada. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/json" />
+                <data android:mimeType="application/x-n0gym" />
+            </intent-filter>
+
+            <!-- Menú Compartir hacia n0gym: un archivo o un texto con el enlace de una rutina. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/json" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+
+            <!-- Enlaces de rutina (https://n0gym.n0shell.es/#/r/...): abren el APK en vez del navegador.
+                 Se verifican con /.well-known/assetlinks.json de la web (huella de la clave de firma).
+                 Sin verificar, Android 12+ no los abre solo: Ajustes → Apps → n0gym → Abrir de forma
+                 predeterminada → Añadir enlace. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="n0gym.n0shell.es" />
+            </intent-filter>
         </activity>
 
         <provider
