@@ -14,7 +14,7 @@
   var Forge = (global.Forge = global.Forge || {});
 
   Forge.config = {
-    version: '3.1.1',
+    version: '3.1',
     /* Dirección pública de la web: los enlaces de rutina apuntan aquí (también desde el APK). */
     webUrl: 'https://n0gym.n0shell.es/',
     discord: 'https://discord.gg/rECDwZdgbp',

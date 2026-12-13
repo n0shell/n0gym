@@ -69,7 +69,7 @@
 2. Si el navegador te lo pide, permite instalar apps de fuentes desconocidas.
 3. Instálala y comienza a entrenar. Funciona 100% sin conexión.
 
-> ⚠️ **¿Tienes instalada la 3.1 o una versión anterior?** Como soy tonto, no hice backup de las claves y se jodió el disco duro donde tenía el proyecto 🤡, así que la 3.1.1 va firmada con una clave nueva y hay que desinstalar la anterior. Tú no seas como yo: **antes de desinstalar**, exporta tus datos (**Ajustes → Copia de seguridad**) y guarda el archivo fuera de la app; después desinstálala, instala la nueva y restaura la copia. Si desinstalas sin copia, pierdes tus entrenamientos. Solo hace falta una vez.
+> ⚠️ **¿Tienes instalada la 3.0 o anterior, o la primera 3.1 (la del icono en blanco)?** Como soy tonto, no hice backup de las claves y se jodió el disco duro donde tenía el proyecto 🤡, así que la 3.1 actual va firmada con una clave nueva y hay que desinstalar la anterior. Tú no seas como yo: **antes de desinstalar**, exporta tus datos (**Ajustes → Copia de seguridad**) y guarda el archivo fuera de la app; después desinstálala, instala la nueva y restaura la copia. Si desinstalas sin copia, pierdes tus entrenamientos. Solo hace falta una vez.
 
 ### 🍏 Para iPhone / iOS (PWA)
 1. Abre [https://n0gym.n0shell.es](https://n0gym.n0shell.es) en **Safari**.
