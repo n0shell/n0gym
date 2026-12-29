@@ -11,3 +11,4 @@ keystore.properties
 *.apk
 *.aab
 *.keystore.old
+.idea/
