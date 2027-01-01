@@ -685,11 +685,15 @@ select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  min-width: 0;
 }
 .kpi-n { font-size: 1.45rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; white-space: nowrap; }
 .kpi-n small { font-size: 0.75rem; letter-spacing: 0; color: var(--muted); font-weight: 600; }
 .kpi-l { font-size: 0.78rem; color: var(--muted); line-height: 1.25; }
+/* sin min-width: 0 en .kpi: la tarjeta se ensancha si el número es largo (p. ej. 16.350 kg) */
+@media (max-width: 340px) {
+  .kpis { gap: 6px; }
+  .kpi { padding-left: 8px; padding-right: 8px; }
+}
 
 /* estados vacíos sin borde punteado */
 .empty {
