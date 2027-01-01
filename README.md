@@ -135,3 +135,13 @@ Si quieres clonar el repositorio para probarlo, modificarlo o compilarlo en tu e
 | `config.js` | **Única fuente de la versión** (`version`): la usan la web, el service worker y el APK |
 | `sw.js` | Service worker para uso sin conexión (red primero: siempre sirve lo último publicado) |
 | `android-app/` | Proyecto Capacitor que empaqueta la web en un APK offline |
+
+---
+
+## 📜 Licencia
+
+Copyright © 2026 n0shell
+
+n0gym es software libre, publicado bajo la licencia [GPL-3.0](LICENSE): puedes usarlo, estudiarlo, modificarlo y compartirlo. Si distribuyes una versión modificada, tiene que llevar la misma licencia e incluir su código.
+
+Se ofrece sin ninguna garantía. Las dependencias de terceros (Capacitor, AndroidX y Gradle) conservan sus propias licencias.
